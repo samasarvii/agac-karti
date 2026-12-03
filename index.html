@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ağacından Noel Kartı</title>
+<meta name="description" content="Kendi Noel ağacını süsle, kartpostala çevir, linkini arkadaşına gönder.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="gorseller/yildiz.webp">
+<link rel="stylesheet" href="yazitipi/yazitipi.css">
+<!-- Link önizlemesi: WhatsApp tam adres ister; site taşınırsa bu adresler de değişmeli -->
+<meta property="og:url" content="https://samasarvii.github.io/agac-karti/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Sana bir Noel kartı var">
+<meta property="og:description" content="Zarfı aç, ağacın süslenişini izle.">
+<meta property="og:image" content="https://samasarvii.github.io/agac-karti/gorseller/onizleme.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; height: 100dvh; overflow: hidden; background: #f3eadb; color: #3d2a26; font: 500 21px/1.4 "Cormorant Garamond", Georgia, serif; }
+  #tuval { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #video { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  #giris { position: fixed; inset: 0; overflow: auto; background: url(gorseller/kagit.jpg) center / cover; display: grid; grid-template-columns: 1fr auto; align-items: center; justify-content: center; gap: 2rem; padding: 2rem clamp(1.5rem, 8vw, 8rem); }
+  #giris > div { max-width: 29rem; }
+  #giris img { height: min(80vh, 760px); }
+  h1 { font-size: clamp(3rem, 7vw, 5.2rem); font-weight: 600; line-height: .95; letter-spacing: -.02em; margin: 0 0 1.2rem; color: #8f1f3a; }
+  p { margin: 0 0 1.6rem; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 4px; padding: .6rem 1.3rem; cursor: pointer; background: #8f1f3a; color: #fff6e8; }
+  button:hover { background: #a52b48; }
+  button:disabled { opacity: .55; cursor: wait; }
+  button:focus-visible { outline: 3px solid #b08d57; outline-offset: 3px; }
+  #fareyle { background: none; color: inherit; text-decoration: underline; text-underline-offset: 5px; }
+  .kamerasiz #fareyle { background: #8f1f3a; color: #fff6e8; text-decoration: none; }
+  .kamerasiz #baslat { background: none; color: inherit; text-decoration: underline; text-underline-offset: 5px; }
+  #durum { min-height: 2.8em; margin: 1.2rem 0 0; font-size: .9em; }
+  #araclar { position: fixed; left: 1rem; bottom: 1rem; display: flex; gap: .5rem; }
+  #araclar button { background: #fbf3e4; color: #3d2a26; font-size: 1.05rem; padding: .35rem .9rem; }
+  #araclar button:hover { background: #fff; }
+  #bitti, #araclar #bitti { background: #8f1f3a; color: #fff6e8; }
+  #araclar #bitti:hover:enabled { background: #a52b48; }
+  #bitti:disabled { cursor: default; }
+
+  /* Kartpostal ve zarf */
+  #kartpostal, #zarfEkrani { position: fixed; inset: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1.4rem; padding: 1.5rem; background: linear-gradient(#21402fe8, #1b3527f2), url(gorseller/kagit.jpg) center / cover; color: #f6ecd8; }
+  .kart { flex: none; width: min(100%, 70rem, 150vh - 13rem); aspect-ratio: 3 / 2; display: grid; grid-template-columns: 1fr 1fr; color: #3d2a26; background: url(gorseller/kagit.jpg) center / cover; border-radius: 3px; box-shadow: 0 2px 3px #0005, 0 24px 60px #0007; container-type: inline-size; animation: gelis .8s cubic-bezier(.2, .8, .3, 1); }
+  #kartpostal:has(#linkKutusu:not([hidden])) .kart { width: min(100%, 70rem, 150vh - 26rem); }
+  @keyframes gelis { from { transform: translateY(3rem) rotate(-3deg) scale(.94); opacity: 0; } }
+  .resim { position: relative; min-width: 0; margin: 3cqw 0 3cqw 3cqw; border: 1px solid #b08d57; outline: 1px solid #b08d5766; outline-offset: 3px; overflow: hidden; }
+  .resim canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .yazi { min-width: 0; display: flex; flex-direction: column; margin: 3cqw 4cqw 3.4cqw; font: 500 3.6cqw/1.3 Caveat, cursive; }
+  .ust { display: flex; justify-content: flex-end; align-items: flex-start; }
+  .ust img { width: 11.5cqw; transform: rotate(2deg); filter: drop-shadow(0 1px 1px #3d2a2655); }
+  .damga { width: 14cqw; margin: 2cqw -5cqw 0 0; z-index: 1; color: #3b4560; opacity: .78; transform: rotate(-11deg); mix-blend-mode: multiply; overflow: visible; }
+  .kart label { display: flex; align-items: baseline; gap: .35em; }
+  .kart label.bos { visibility: hidden; }
+  .kart label > span { flex: none; font: 500 2cqw "Cormorant Garamond", serif; color: #7a5f4c; }
+  .kart :is(input, textarea) { flex: 1; min-width: 0; width: 100%; font: inherit; color: #26324f; background: none; border: 0; border-radius: 2px; padding: 0 .2em; }
+  .kart input { border-bottom: 1px solid #b08d5799; height: 1.45em; }
+  .kart label.not { flex: 1; min-height: 0; margin: 1.6cqw 0; }
+  .kart textarea { height: 100%; resize: none; overflow: hidden; }
+  .kart ::placeholder { color: #26324f; opacity: .5; }
+  .kart :is(input, textarea):focus-visible { outline: 2px solid #b08d57; outline-offset: 2px; }
+  .kart .imza { align-self: flex-end; width: 78%; }
+  .islem { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; max-width: 100%; }
+  .islem .sade { background: none; color: inherit; text-decoration: underline; text-underline-offset: 5px; }
+  #kartpostal[data-kim=gonderen] .alici, #kartpostal[data-kim=alici] .gonderen { display: none; }
+  #linkKutusu { width: min(100%, 36rem); text-align: center; }
+  #link { width: 100%; font: 15px/1.4 ui-monospace, Consolas, monospace; color: #3d2a26; background: #fbf3e4; border: 0; border-radius: 4px; padding: .6rem .8rem; }
+  #linkDurumu { margin: .5rem 0 0; font-size: .95em; }
+  #gizlilik { margin: .2rem 0 0; font-size: .95em; }
+  #zarfEkrani h2 { margin: 0; max-width: 22ch; text-align: center; text-wrap: balance; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; font-weight: 600; overflow-wrap: anywhere; }
+  #zarf { background: none; padding: 0; color: inherit; width: min(100%, 38rem, 85vh); }
+  #zarf img { display: block; width: 100%; filter: drop-shadow(0 18px 30px #0007); transition: transform .3s; }
+  #zarf:hover img { transform: translateY(-5px) rotate(-.6deg); }
+  #zarf span { display: inline-block; margin-top: 1.2rem; text-decoration: underline; text-underline-offset: 5px; }
+  .aciliyor #zarf img { transform: translateY(45vh) rotate(5deg); opacity: 0; transition: transform .75s cubic-bezier(.6, 0, .9, .4), opacity .75s; }
+  .aciliyor :is(h2, span) { opacity: 0; transition: opacity .3s; }
+
+  @media (prefers-reduced-motion: reduce) { .kart { animation: none; } #zarf img { transition: none; } }
+  @media (max-width: 760px) {
+    /* Telefonda kart ikiye katlanmış gibi: üstte ağaç, altta not */
+    #kartpostal .kart.kart { width: min(100%, 27rem); aspect-ratio: auto; grid-template-columns: 1fr; }
+    .resim { margin: 4cqw 4cqw 0; aspect-ratio: 1 / 1.12; }
+    .yazi { margin: 4cqw 6cqw 6cqw; font-size: 6.4cqw; }
+    .ust { height: 15cqw; }
+    .ust img { width: 17cqw; }
+    .damga { width: 22cqw; margin: 2cqw -7cqw 0 0; }
+    .kart label > span { font-size: 4.4cqw; }
+    .kart label.not { flex: none; height: 40cqw; margin: 3cqw 0; }
+    #kartpostal { justify-content: flex-start; padding: 1rem; }
+    #araclar { left: .75rem; right: .75rem; gap: .35rem; }
+    #araclar button { font-size: .95rem; padding: .4rem .6rem; white-space: nowrap; }
+    #giris { grid-template-columns: 1fr; }
+    #giris img { display: none; }
+    #araclar { top: 1rem; bottom: auto; }
+  }
+</style>
+</head>
+<body>
+<video id="video" playsinline muted></video>
+<canvas id="tuval"></canvas>
+<main id="giris">
+  <div>
+    <h1>Ağacından Noel Kartı</h1>
+    <p>Ağacını süsle, kartpostala çevir, linkini arkadaşına gönder.</p>
+    <p>Kamerayla: başparmağınla işaret parmağını birleştirip bir süs tut, ağacın üstünde parmaklarını aç. Her süsle müzik devam eder.</p>
+    <p id="uygulamaIci" hidden>Kamera bu tarayıcıda açılmayabilir. Kamerayla süslemek için sayfayı Chrome veya Safari’de aç.</p>
+    <button id="baslat">Kamerayı aç</button>
+    <button id="fareyle">Kamerasız süsle</button>
+    <p id="durum" role="status">Kamera görüntün bu cihazda işlenir, hiçbir yere gönderilmez.</p>
+  </div>
+  <img src="gorseller/agac.webp" alt="">
+</main>
+<div id="araclar" hidden>
+  <button id="bitti" disabled>Ağacım bitti</button>
+  <button id="kaydet">Video kaydet</button>
+  <button id="temizle">Süsleri kaldır</button>
+</div>
+<section id="kartpostal" aria-label="Kartpostal" hidden>
+  <div class="kart">
+    <div class="resim"><canvas id="kartTuval" role="img" aria-label="Süslenmiş Noel ağacı"></canvas></div>
+    <div class="yazi">
+      <div class="ust">
+        <svg class="damga" viewBox="0 0 150 100" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="32"/>
+          <path d="M98 34q8-6 16 0t16 0t16 0M100 45q8-6 16 0t16 0t16 0M100 56q8-6 16 0t16 0t16 0M98 67q8-6 16 0t16 0t16 0"/>
+          <path id="yay" d="M12.5 50a37.5 37.5 0 0 1 75 0" stroke="none"/>
+          <g fill="currentColor" stroke="none" font-family="Cormorant Garamond, serif" font-weight="600" text-anchor="middle">
+            <text font-size="11" letter-spacing="1.6"><textPath href="#yay" startOffset="50%">NOEL POSTASI</textPath></text>
+            <text id="damgaGun" x="50" y="52" font-size="23"></text>
+            <text id="damgaAy" x="50" y="63" font-size="9.5" letter-spacing=".8"></text>
+            <text id="damgaYil" x="50" y="74" font-size="9.5"></text>
+          </g>
+        </svg>
+        <img src="gorseller/pul.webp" alt="">
+      </div>
+      <label><span>Kime</span><input id="kime" placeholder="Arkadaşının adı" autocomplete="off"></label>
+      <label class="not"><textarea id="not" aria-label="Notun" placeholder="Notunu buraya yaz"></textarea></label>
+      <label class="imza"><span>Sevgiyle,</span><input id="kimden" placeholder="Adın" autocomplete="off"></label>
+    </div>
+  </div>
+  <div class="islem gonderen">
+    <button id="linkAl">Linki kopyala</button>
+    <button id="paylas">Gönder</button>
+    <button id="don" class="sade">Süslemeye dön</button>
+  </div>
+  <div id="linkKutusu" class="gonderen" hidden>
+    <input id="link" readonly aria-label="Kartın linki">
+    <p id="linkDurumu" role="status"></p>
+    <p id="gizlilik">Linki alan herkes kartı okuyabilir.</p>
+  </div>
+  <div class="islem alici"><button id="kendin">Sen de kendi ağacını süsle</button></div>
+</section>
+<section id="zarfEkrani" hidden>
+  <h2 id="zarfYazi"></h2>
+  <button id="zarf"><img src="gorseller/zarf.webp" alt=""><span>Zarfı aç</span></button>
+</section>
+<script type="module" src="uygulama.js"></script>
+</body>
+</html>

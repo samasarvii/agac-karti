@@ -1,0 +1,44 @@
+// Ağaç ve not, linkin # sonrasına sığdırılır. Tarayıcılar bu kısmı sunucuya göndermez; hiçbir yerde saklanmaz.
+// Biçim: kontrol kodu (2 bayt), sürüm, süs sayısı, gün (2 bayt), süs başına 20 bit (tür 4, u 8, v 8), sonra kime \0 not \0 kimden.
+// Yazı windows-1254 ile harf başına 1 bayttır (sürüm 2); emoji gibi oraya sığmayan bir şey varsa UTF-8 (sürüm 3).
+const KISA = 2, UTF8 = 3, GUN = 864e5, ILK_GUN = Date.UTC(2020, 0, 1);
+const SON = 'k'; // link hep bununla biter: hem eksik linki ele verir hem de mesaj uygulamaları sondaki - ya da _ işaretini atamaz
+export const SINIR = { kime: 32, not: 220, kimden: 26, sus: 120 };
+
+const turkce = new TextDecoder('windows-1254');
+const KODLAR = new Map(Array.from({ length: 256 }, (_, i) => [turkce.decode(Uint8Array.of(i)), i]));
+const kontrol = bayt => { let n = 0xffff; for (const b of bayt) { n ^= b << 8; for (let i = 0; i < 8; i++) n = (n & 0x8000 ? (n << 1) ^ 0x1021 : n << 1) & 0xffff; } return n; };
+
+/** kart: { susler: [{ tur, u, v }], tarih: Date, kime, not, kimden } → link parçası */
+export function paketle({ susler, tarih, kime, not, kimden }) {
+  const s = susler.slice(-SINIR.sus), gun = Math.floor((Date.UTC(tarih.getFullYear(), tarih.getMonth(), tarih.getDate()) - ILK_GUN) / GUN);
+  const sekiz = x => Math.min(255, Math.max(0, Math.round(x * 255))).toString(16).padStart(2, '0');
+  let onalti = s.map(({ tur, u, v }) => tur.toString(16) + sekiz(u) + sekiz(v)).join('');
+  if (onalti.length % 2) onalti += '0';
+  const yazi = [kime, not, kimden].map(m => m.replaceAll('\0', '').trim().normalize('NFC')).join('\0');
+  const kisa = [...yazi].map(h => KODLAR.get(h)), sigar = !kisa.includes(undefined);
+  const govde = [sigar ? KISA : UTF8, s.length, gun >> 8, gun & 255, ...(onalti.match(/../g) ?? []).map(h => parseInt(h, 16)), ...(sigar ? kisa : new TextEncoder().encode(yazi))];
+  const k = kontrol(govde);
+  return btoa(String.fromCharCode(k >> 8, k & 255, ...govde)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '') + SON;
+}
+
+/** Eksik, bozuk ya da yabancı linkte null döner */
+export function ac(parca, turSayisi) {
+  try {
+    const temiz = parca.match(/^[\w-]+/)[0]; // linkin ardına yapışan nokta ya da parantez atılır
+    if (!temiz.endsWith(SON) || temiz.length > 4000) return null;
+    const b = Uint8Array.from(atob(temiz.slice(0, -1).replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0));
+    const g = b.subarray(2), adet = g[1], son = 4 + Math.ceil(adet * 2.5);
+    if (kontrol(g) !== ((b[0] << 8) | b[1]) || ![KISA, UTF8].includes(g[0]) || !adet || adet > SINIR.sus || g.length < son) return null;
+    const onalti = Array.from(g.subarray(4, son), n => n.toString(16).padStart(2, '0')).join('');
+    const susler = Array.from({ length: adet }, (_, i) => {
+      const n = parseInt(onalti.slice(i * 5, i * 5 + 5), 16);
+      return { tur: n >> 16, u: ((n >> 8) & 255) / 255, v: (n & 255) / 255 };
+    });
+    if (susler.some(s => s.tur >= turSayisi)) return null;
+    const cozucu = g[0] === KISA ? turkce : new TextDecoder('utf-8', { fatal: true });
+    const [kime = '', not = '', kimden = ''] = cozucu.decode(g.subarray(son)).split('\0');
+    const t = new Date(ILK_GUN + ((g[2] << 8) | g[3]) * GUN);
+    return { susler, tarih: new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()), kime: kime.slice(0, SINIR.kime), not: not.slice(0, SINIR.not), kimden: kimden.slice(0, SINIR.kimden) };
+  } catch { return null; }
+}
