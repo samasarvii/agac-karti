@@ -1,4 +1,4 @@
-// Ağaç ve not, linkin # sonrasına sığdırılır. Tarayıcılar bu kısmı sunucuya göndermez; hiçbir yerde saklanmaz.
+// Ağaç ve not tek bir metne sığdırılır. Kısa linkte bu metin sunucuda durur (api/kart.js); uzun linkte # sonrasındadır ve sunucuya hiç gitmez.
 // Biçim: kontrol kodu (2 bayt), sürüm, süs sayısı, gün (2 bayt), süs başına 20 bit (tür 4, u 8, v 8), sonra kime \0 not \0 kimden.
 // Yazı windows-1254 ile harf başına 1 bayttır (sürüm 2); emoji gibi oraya sığmayan bir şey varsa UTF-8 (sürüm 3).
 const KISA = 2, UTF8 = 3, GUN = 864e5, ILK_GUN = Date.UTC(2020, 0, 1);

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "regions": ["fra1"],
+  "functions": { "api/ac.js": { "includeFiles": "index.html" } },
+  "rewrites": [{ "source": "/:kod([A-Za-z0-9]{8})", "destination": "/api/ac?kod=:kod" }],
+  "headers": [
+    { "source": "/(mediapipe|yazitipi)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] },
+    { "source": "/gorseller/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+  ]
+}

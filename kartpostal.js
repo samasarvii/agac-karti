@@ -7,6 +7,7 @@ const $ = id => document.getElementById(id);
 const tuval = $('kartTuval'), x = tuval.getContext('2d');
 const alan = { kime: $('kime'), not: $('not'), kimden: $('kimden') };
 for (const k in alan) alan[k].maxLength = SINIR[k];
+const YEREL = ['localhost', '127.0.0.1'].includes(location.hostname);
 let acik = false, onceki = 0, G = 1, H = 1, tarih = new Date();
 
 function boyutla() {
@@ -60,30 +61,50 @@ export function kartiKapat() {
   kartKipi(false);
 }
 const linkiGizle = () => { $('linkKutusu').hidden = true; };
-const linkYap = () => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#${paketle({ susler: agacVerisi(), tarih, kime: alan.kime.value, not: alan.not.value, kimden: alan.kimden.value })}`;
+const KOK = new URL('./', location.href.split(/[?#]/)[0]).href;
+// Kart sunucuda saklanır ve kısa linki alınır. Sunucuya ulaşılamazsa kartın tamamını taşıyan uzun link kullanılır.
+let sonLink = {};
+function linkYap() {
+  const parca = paketle({ susler: agacVerisi(), tarih, kime: alan.kime.value, not: alan.not.value, kimden: alan.kimden.value });
+  if (sonLink.parca === parca) return sonLink.soz;
+  const buLink = sonLink = { parca };
+  buLink.soz = (YEREL ? Promise.reject() : fetch('api/kart', { method: 'POST', body: parca, signal: AbortSignal.timeout(6000) }).then(y => (y.ok ? y.json() : Promise.reject(y.status))))
+    .then(({ kod }) => KOK + kod)
+    .catch(h => { if (!YEREL) console.warn('Kısa link alınamadı:', h); if (sonLink === buLink) sonLink = {}; return `${KOK}#${parca}`; });
+  return buLink.soz;
+}
 for (const a of Object.values(alan)) a.addEventListener('input', () => { sigdir(a); linkiGizle(); });
 
-const YEREL = ['localhost', '127.0.0.1'].includes(location.hostname);
 $('linkAl').onclick = async () => {
-  const link = linkYap();
+  const soz = linkYap();
+  const bekliyor = b => { $('linkAl').disabled = b; for (const a of Object.values(alan)) a.readOnly = b; };
+  bekliyor(true);
+  // Safari, kopyalamanın tıklamayla aynı anda başlamasını ister; link sonradan gelir
+  let kopya;
+  try { kopya = navigator.clipboard.write([new ClipboardItem({ 'text/plain': soz.then(l => new Blob([l], { type: 'text/plain' })) })]); } catch (h) { kopya = Promise.reject(h); }
+  const kopyalandi = await kopya.then(() => true, () => false), link = await soz;
+  bekliyor(false);
   $('link').value = link;
   $('linkKutusu').hidden = false;
-  let kopyalandi = true;
-  try { await navigator.clipboard.writeText(link); } catch { kopyalandi = false; $('link').focus(); $('link').select(); }
+  if (!kopyalandi) { $('link').focus(); $('link').select(); }
   $('linkDurumu').textContent = (kopyalandi ? 'Link kopyalandı. Arkadaşına yapıştırıp gönderebilirsin.' : 'Linki buradan kopyala.')
-    + (YEREL ? ' Site henüz yayında olmadığı için bu link şimdilik yalnızca bu bilgisayarda açılır.' : '');
+    + (YEREL ? ' Bu link yalnızca bu bilgisayarda açılır.' : '');
+  $('gizlilik').textContent = 'Linki alan herkes kartı okuyabilir.' + (link.includes('#') ? '' : ' Kart bir yıl sonra silinir.');
 };
 $('paylas').hidden = !navigator.share;
-$('paylas').onclick = () => navigator.share({ title: 'Sana bir Noel kartı', text: 'Senin için bir Noel ağacı süsledim.', url: linkYap() })
-  .catch(h => { if (h.name !== 'AbortError') $('linkAl').click(); });
+$('paylas').onclick = async () => {
+  try { await navigator.share({ title: 'Sana bir Noel kartı', text: 'Senin için bir Noel ağacı süsledim.', url: await linkYap() }); }
+  catch (h) { if (h.name !== 'AbortError') $('linkAl').click(); }
+};
 
 // ---- Alıcı ----
 /** Linkte kart varsa zarfı gösterir ve true döner */
 export function gelenKart(gorseller) {
-  const parca = location.hash.slice(1);
+  // Kısa linkte kart sayfanın içinde gelir, uzun linkte # sonrasındadır
+  const parca = document.documentElement.dataset.kart ?? location.hash.slice(1);
   if (!parca) return false;
   const kart = ac(parca, TUR_SAYISI);
-  if (!kart) { $('durum').textContent = 'Bu kartın linki eksik ya da bozuk. Gönderenden yeniden iste; istersen kendi ağacını süsle.'; return false; }
+  if (!kart) { $('durum').textContent = { yok: 'Bu kart bulunamadı. Linki eksik olabilir ya da kartın süresi dolmuştur. İstersen kendi ağacını süsle.', hata: 'Kart şu an açılamadı. Birazdan sayfayı yenile.' }[parca] ?? 'Bu kartın linki eksik ya da bozuk. Gönderenden yeniden iste; istersen kendi ağacını süsle.'; return false; }
   $('zarfYazi').textContent = kart.kimden ? `${kart.kimden} sana bir Noel kartı gönderdi` : 'Sana bir Noel kartı var';
   document.title = $('zarfYazi').textContent;
   $('zarfEkrani').hidden = false;
@@ -104,5 +125,5 @@ export function gelenKart(gorseller) {
   };
   return true;
 }
-$('kendin').onclick = () => { location.href = location.pathname; };
+$('kendin').onclick = () => { location.href = KOK; };
 addEventListener('hashchange', () => location.reload());
