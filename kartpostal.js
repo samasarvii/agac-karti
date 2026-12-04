@@ -1,6 +1,6 @@
 // Kartpostal ekranı: gönderen ağacını ve notunu görür, linkini alır; alıcı zarfı açıp ağacın süslenişini izler.
 import { paketle, ac, SINIR } from './kart-linki.js';
-import { sahne, kartKipi, agacVerisi, agaciKur, ilerlet, ciz, TUR_SAYISI } from './agac.js';
+import { sahne, kartKipi, agacVerisi, agaciKur, ilerlet, ciz, cevirmeyeBasla, cevir, cevirmeyiBitir, TUR_SAYISI } from './agac.js';
 import { sesiAc } from './ses.js';
 
 const $ = id => document.getElementById(id);
@@ -21,6 +21,11 @@ new ResizeObserver(() => { if (acik) boyutla(); }).observe(tuval.parentElement);
 // El yazısı tipi yüklenmeden ölçülen yazı yanlış boyda kalır
 const yaziTipi = document.fonts.load('500 20px Caveat', 'ağ').catch(() => {});
 yaziTipi.then(() => { if (acik) boyutla(); });
+
+// Karttaki ağaç da tutulup çevrilebilir
+tuval.onpointerdown = e => { cevirmeyeBasla(e.pointerId, e.clientX); try { tuval.setPointerCapture(e.pointerId); } catch {} };
+tuval.onpointermove = e => cevir(e.pointerId, e.clientX);
+tuval.onpointerup = tuval.onpointercancel = e => cevirmeyiBitir(e.pointerId);
 
 // Uzun not kutuya sığana kadar yazı küçülür
 function sigdir(kutu) {
@@ -118,7 +123,7 @@ export function gelenKart(gorseller) {
       tarih = kart.tarih;
       $('kartpostal').dataset.kim = 'alici';
       for (const a in alan) { alan[a].value = kart[a]; alan[a].readOnly = true; alan[a].placeholder = ''; alan[a].closest('label').classList.toggle('bos', !kart[a]); }
-      agaciKur(kart.susler);
+      agaciKur(kart.susler, kart.eski);
       goster();
       $('kendin').focus({ preventScroll: true });
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750);

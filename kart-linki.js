@@ -1,7 +1,8 @@
 // Ağaç ve not tek bir metne sığdırılır. Kısa linkte bu metin sunucuda durur (api/kart.js); uzun linkte # sonrasındadır ve sunucuya hiç gitmez.
 // Biçim: kontrol kodu (2 bayt), sürüm, süs sayısı, gün (2 bayt), süs başına 20 bit (tür 4, u 8, v 8), sonra kime \0 not \0 kimden.
-// Yazı windows-1254 ile harf başına 1 bayttır (sürüm 2); emoji gibi oraya sığmayan bir şey varsa UTF-8 (sürüm 3).
-const KISA = 2, UTF8 = 3, GUN = 864e5, ILK_GUN = Date.UTC(2020, 0, 1);
+// Yazı windows-1254 ile harf başına 1 bayttır (sürüm 4); emoji gibi oraya sığmayan bir şey varsa UTF-8 (sürüm 5).
+// Sürüm 2 ve 3 aynı biçimin dönmeyen ağaçlı hâlidir: u ve v düz resmin üstündeki yerdir. Eski kartlar açılmaya devam etmeli.
+const KISA = 4, UTF8 = 5, ESKI = { 2: KISA, 3: UTF8 }, GUN = 864e5, ILK_GUN = Date.UTC(2020, 0, 1);
 const SON = 'k'; // link hep bununla biter: hem eksik linki ele verir hem de mesaj uygulamaları sondaki - ya da _ işaretini atamaz
 export const SINIR = { kime: 32, not: 220, kimden: 26, sus: 120 };
 
@@ -29,16 +30,16 @@ export function ac(parca, turSayisi) {
     if (!temiz.endsWith(SON) || temiz.length > 4000) return null;
     const b = Uint8Array.from(atob(temiz.slice(0, -1).replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0));
     const g = b.subarray(2), adet = g[1], son = 4 + Math.ceil(adet * 2.5);
-    if (kontrol(g) !== ((b[0] << 8) | b[1]) || ![KISA, UTF8].includes(g[0]) || !adet || adet > SINIR.sus || g.length < son) return null;
+    if (kontrol(g) !== ((b[0] << 8) | b[1]) || ![KISA, UTF8].includes(ESKI[g[0]] ?? g[0]) || !adet || adet > SINIR.sus || g.length < son) return null;
     const onalti = Array.from(g.subarray(4, son), n => n.toString(16).padStart(2, '0')).join('');
     const susler = Array.from({ length: adet }, (_, i) => {
       const n = parseInt(onalti.slice(i * 5, i * 5 + 5), 16);
       return { tur: n >> 16, u: ((n >> 8) & 255) / 255, v: (n & 255) / 255 };
     });
     if (susler.some(s => s.tur >= turSayisi)) return null;
-    const cozucu = g[0] === KISA ? turkce : new TextDecoder('utf-8', { fatal: true });
+    const cozucu = (ESKI[g[0]] ?? g[0]) === KISA ? turkce : new TextDecoder('utf-8', { fatal: true });
     const [kime = '', not = '', kimden = ''] = cozucu.decode(g.subarray(son)).split('\0');
     const t = new Date(ILK_GUN + ((g[2] << 8) | g[3]) * GUN);
-    return { susler, tarih: new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()), kime: kime.slice(0, SINIR.kime), not: not.slice(0, SINIR.not), kimden: kimden.slice(0, SINIR.kimden) };
+    return { susler, eski: g[0] in ESKI, tarih: new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()), kime: kime.slice(0, SINIR.kime), not: not.slice(0, SINIR.not), kimden: kimden.slice(0, SINIR.kimden) };
   } catch { return null; }
 }

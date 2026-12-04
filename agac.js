@@ -1,26 +1,25 @@
 import { devamEt, cingirdat, bastan } from './ses.js';
+import { Agac3B, Donus, BUYUME, DONME_HIZI, EN_ALT, ISIK, ORAN, sinirla, yumusak, yuzey, yuzeyBul } from './agac3b.js';
 
 // Süsler. boy: ağaç boyuna oranla. tutma: askının resimdeki yeri (0-1), süs buradan sallanır.
-// tepe: ağacın ucuna yaklaşınca yerine oturur.
+// tepe: ağacın ucuna yaklaşınca yerine oturur. duz: yassı süs, ağaç dönerken yandan incelir.
 const SUSLER = [
   { ad: 'top-cicekli', boy: 0.12, tutma: [0.5, 0.03] },
   { ad: 'top-cizgili', boy: 0.125, tutma: [0.5, 0.08] },
   { ad: 'damla', boy: 0.14, tutma: [0.5, 0.02] },
   { ad: 'can', boy: 0.12, tutma: [0.49, 0.03] },
-  { ad: 'yildiz', boy: 0.15, tutma: [0.5, 0.8], rafTutma: [0.5, 0.04], tepe: true },
-  { ad: 'baston', boy: 0.13, tutma: [0.68, 0.03] },
-  { ad: 'kurdele-pembe', boy: 0.13, tutma: [0.5, 0.26], tepe: true },
-  { ad: 'kurabiye', boy: 0.115, tutma: [0.5, 0.03] },
-  { ad: 'kurdele-cizgili', boy: 0.13, tutma: [0.5, 0.24], tepe: true },
+  { ad: 'yildiz', duz: true, boy: 0.15, tutma: [0.5, 0.8], rafTutma: [0.5, 0.04], tepe: true },
+  { ad: 'baston', duz: true, boy: 0.13, tutma: [0.68, 0.03] },
+  { ad: 'kurdele-pembe', duz: true, boy: 0.13, tutma: [0.5, 0.26], tepe: true },
+  { ad: 'kurabiye', duz: true, boy: 0.115, tutma: [0.5, 0.03] },
+  { ad: 'kurdele-cizgili', duz: true, boy: 0.13, tutma: [0.5, 0.24], tepe: true },
 ];
-const BELIRME = 3.2;      // ağacın boyanma süresi, saniye
-const ISIK_SAYISI = 170;
+const BELIRME = BUYUME + 0.4; // süslemenin başlayabildiği an, saniye
+const EN_FAZLA_YERDE = 45;
 const EN_FAZLA_SUS = 120;
 
 const rast = (a, b) => a + Math.random() * (b - a);
 const sec = d => d[Math.floor(Math.random() * d.length)];
-const sinirla = (v, a, b) => Math.min(b, Math.max(a, v));
-const yumusak = t => t * t * (3 - 2 * t);
 const tuval = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 // Büyük görseller her karede yeniden küçültülmesin: ekrandaki boyutlarıyla bir kez hazırlanıp saklanır
@@ -37,9 +36,9 @@ function hazir(kaynak, w, h) {
   return c;
 }
 
-let yogunluk = 1, agac, puskul, askilik, askiGolge, uc, saydamlik, isiklar = [], yas = 0, G = 1, H = 1;
+let yogunluk = 1, agac3b, puskul, askilik, askiGolge, yas = 0, G = 1, H = 1;
 export let kagit;
-export const sahne = { takili: [], dusen: [], donen: [], sim: [], tutulan: new Map() };
+export const sahne = { takili: [], yerde: [], dusen: [], donen: [], sim: [], tutulan: new Map() };
 let notalar = [], parla = 0;
 
 async function yukle(ad, uzanti) {
@@ -50,7 +49,8 @@ async function yukle(ad, uzanti) {
 }
 
 export async function gorselleriYukle() {
-  [kagit, agac, puskul, askilik] = await Promise.all([yukle('kagit', 'jpg'), yukle('agac', 'webp'), yukle('puskul', 'webp'), yukle('askilik', 'webp')]);
+  let agac, dallar;
+  [kagit, agac, dallar, puskul, askilik] = await Promise.all([yukle('kagit', 'jpg'), yukle('agac', 'webp'), yukle('dallar', 'webp'), yukle('puskul', 'webp'), yukle('askilik', 'webp')]);
   await Promise.all(SUSLER.map(async s => {
     const r = await yukle(s.ad, 'webp');
     s.w = r.naturalWidth; s.h = r.naturalHeight;
@@ -78,7 +78,7 @@ export async function gorselleriYukle() {
   g.beginPath(); g.rect(60 + gw * 0.05, 60 + gh * 0.1, gw * 0.9, gh * 0.86); g.clip();
   g.clearRect(0, 0, gw + 120, gh + 120);
   g.drawImage(askilik, 60, 60);
-  agaciOku();
+  agac3b = new Agac3B(dallar, agac);
 }
 
 // Simler süsün açık ve sıcak renkli (altın, krem) yerlerinde parlasın
@@ -93,42 +93,11 @@ function simYerleri({ data, width: w, height: h }) {
   return yerler;
 }
 
-function agaciOku() {
-  const w = 200, h = Math.round(w * agac.naturalHeight / agac.naturalWidth);
-  const x = tuval(w, h).getContext('2d', { willReadFrequently: true });
-  x.drawImage(agac, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h).data;
-  saydamlik = { w, h, dolu: (u, v) => {
-    const i = Math.floor(u * w), j = Math.floor(v * h);
-    return i >= 0 && j >= 0 && i < w && j < h && d[(j * w + i) * 4 + 3] > 120;
-  } };
-  uc = { u: 0.5, v: 0 };
-  bul: for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 120) { uc = { u: i / w, v: j / h }; break bul; }
-  // Işıklar birbirine çok yaklaşmadan dağılır
-  for (let i = 0; i < 9000 && isiklar.length < ISIK_SAYISI; i++) {
-    const u = Math.random(), v = rast(0.05, 0.93), oran = h / w;
-    if (!saydamlik.dolu(u, v) || !saydamlik.dolu(u - 0.02, v) || !saydamlik.dolu(u + 0.02, v)) continue;
-    if (isiklar.some(l => Math.hypot(l.u - u, (l.v - v) * oran) < 0.042)) continue;
-    isiklar.push({ u, v, faz: rast(0, 6.28), hiz: rast(0.5, 1.6), b: rast(0.7, 1.25) });
-  }
-}
-// Ağacın az dışına bırakılan süs en yakın dala takılır; havada durmaz
-const YAKIN = 0.085; // ağaç boyuna oranla
-function enYakinDal(u, v) {
-  if (saydamlik.dolu(u, v)) return { u, v };
-  const oran = saydamlik.h / saydamlik.w; // u adımını boya çevirir
-  for (let r = 0.01; r <= YAKIN; r += 0.01) for (let i = 0; i < 24; i++) {
-    const a = i / 24 * 2 * Math.PI, p = { u: u + Math.cos(a) * r * oran, v: v + Math.sin(a) * r };
-    if (saydamlik.dolu(p.u, p.v)) return p;
-  }
-  return null;
-}
-
 // ---- Yerleşim: yatay ekranda süsler solda, ağaç sağda; dikey ekranda süsler altta ----
 const yatay = () => G > H * 1.05;
 let kartta = false, gelecek = []; // kartpostalda yalnızca ağaç çizilir
 function agacYeri() {
-  const oran = agac.naturalWidth / agac.naturalHeight;
+  const oran = ORAN;
   if (kartta) {
     const h = Math.min(H * 0.86, G * 0.92 / oran), w = h * oran;
     return { x: (G - w) / 2, y: (H - h) * 0.72, w, h };
@@ -140,16 +109,25 @@ function agacYeri() {
 const CUBUK = [0.171, 0.416, 0.663], IC = [0.09, 0.91];
 function askilikYeri() {
   const oran = askilik.naturalWidth / askilik.naturalHeight;
-  const h = yatay() ? Math.min(H * 0.8, G * 0.34 / oran) : Math.min(H * 0.37, G * 0.94 / oran), w = h * oran;
-  return yatay() ? { x: G * 0.025, y: (H - h) * 0.35, w, h } : { x: (G - w) / 2, y: H * 0.985 - h, w, h };
+  // Altta, düşen süslerin biriktiği yer açık kalır
+  const h = yatay() ? Math.min(H * 0.76, G * 0.34 / oran) : Math.min(H * 0.32, G * 0.94 / oran), w = h * oran;
+  return yatay() ? { x: G * 0.025, y: H * 0.12 + (H * 0.76 - h) / 2, w, h } : { x: (G - w) / 2, y: H * 0.93 - h, w, h };
 }
 function rafYeri(i) {
   const a = askilikYeri(), g = (IC[1] - IC[0]) * a.w / 3;
   return { x: a.x + IC[0] * a.w + g * (i % 3 + 0.5), y: a.y + CUBUK[Math.floor(i / 3)] * a.h, h: Math.min(g, (CUBUK[1] - CUBUK[0]) * a.h) * 1.02 };
 }
 const rafBoyu = (s, yer) => yer.h * 0.76 * Math.min(1, s.h / s.w > 1 ? 1 : s.h / s.w);
-const agacBoyu = (s, v) => agacYeri().h * s.boy * (0.82 + 0.3 * sinirla(v, 0, 1));
-const ekranda = o => { const a = agacYeri(); return { x: a.x + o.u * a.w, y: a.y + o.v * a.h }; };
+const agacBoyu = (s, y) => agacYeri().h * s.boy * (0.82 + 0.36 * sinirla(y, 0, 1));
+const merkez = () => { const a = agacYeri(); return { ox: a.x + a.w / 2, oy: a.y, B: a.h }; };
+const UC = 0.035; // yıldızın oturduğu tepe noktası
+const donus = new Donus();
+const ekranda = o => {
+  const { ox, oy, B } = merkez(), q = o.tepede ? { x: 0, y: UC, on: 1 } : yuzey(o.y, o.yon + donus.aci);
+  return { x: ox + q.x * B, y: oy + q.y * B, on: q.on };
+};
+/** Ekrandaki noktaya en yakın dal; ağaçtan uzaksa null */
+const dalBul = (x, y) => { const { ox, oy, B } = merkez(); return yuzeyBul((x - ox) / B, (y - oy) / B); };
 // Süsün gövdesinin ortası; askıdan değil süsün kendisinden de tutulabilsin
 const govde = (s, p, boy, aski = s.tutma) => ({ x: p.x + (0.5 - aski[0]) * boy * s.w / s.h, y: p.y + (0.5 - aski[1]) * boy });
 
@@ -157,12 +135,13 @@ const govde = (s, p, boy, aski = s.tutma) => ({ x: p.x + (0.5 - aski[0]) * boy *
 function altindaki(x, y, pay, agactan = true) {
   let en = null, enUzak = Infinity;
   const dene = (tur, i, s, p, boy) => {
-    const g = govde(s, p, boy, tur === 'raf' ? s.rafTutma : undefined), d = Math.min(Math.hypot(x - g.x, y - g.y), Math.hypot(x - p.x, y - p.y));
+    const g = tur === 'yerde' ? p : govde(s, p, boy, tur === 'raf' ? s.rafTutma : undefined), d = Math.min(Math.hypot(x - g.x, y - g.y), Math.hypot(x - p.x, y - p.y));
     if (d < boy * 0.55 + (tur === 'agac' ? 0 : pay) && d < enUzak) { en = { tur, i }; enUzak = d; }
   };
   SUSLER.forEach((s, i) => { const yer = rafYeri(i); dene('raf', i, s, yer, rafBoyu(s, yer)); });
   sahne.donen.forEach((o, i) => dene('donen', i, o.s, o, o.boy));
-  if (agactan) sahne.takili.forEach((o, i) => dene('agac', i, o.s, ekranda(o), agacBoyu(o.s, o.v) * 0.85));
+  sahne.yerde.forEach((o, i) => dene('yerde', i, o.s, o, o.boy * 0.9));
+  if (agactan) sahne.takili.forEach((o, i) => { const p = ekranda(o); if (p.on > -0.05) dene('agac', i, o.s, p, agacBoyu(o.s, o.y) * 0.85); });
   return en;
 }
 export function tut(id, x, y, pay = 0, agactan = true) {
@@ -170,11 +149,11 @@ export function tut(id, x, y, pay = 0, agactan = true) {
   const a = altindaki(x, y, pay, agactan);
   if (!a) return false;
   const eski = a.tur === 'agac' ? sahne.takili.splice(a.i, 1)[0] : null;
-  const ucan = a.tur === 'donen' ? sahne.donen.splice(a.i, 1)[0] : null;
+  const ucan = a.tur === 'donen' || a.tur === 'yerde' ? sahne[a.tur].splice(a.i, 1)[0] : null;
   const s = eski?.s ?? ucan?.s ?? SUSLER[a.i];
   const p = eski ? ekranda(eski) : ucan ?? rafYeri(a.i);
-  const boy = eski ? agacBoyu(s, eski.v) : ucan?.boy ?? rafBoyu(s, p);
-  sahne.tutulan.set(id, { s, x: p.x, y: p.y, hx: x, hy: y, boy, aci: 0, hiz: 0, yas: 0, eski: eski && { u: eski.u, v: eski.v } });
+  const boy = eski ? agacBoyu(s, eski.y) : ucan?.boy ?? rafBoyu(s, p);
+  sahne.tutulan.set(id, { s, x: p.x, y: p.y, hx: x, hy: y, boy, aci: 0, hiz: 0, yas: 0 });
   cingirdat();
   return true;
 }
@@ -182,68 +161,118 @@ export function tasi(id, x, y) {
   const o = sahne.tutulan.get(id);
   if (o) { o.hx = x; o.hy = y; }
 }
-const tepeyeYakin = (x, y) => { const a = agacYeri(); return Math.hypot(x - a.x - uc.u * a.w, y - a.y - uc.v * a.h) < a.h * 0.085; };
+const tepeyeYakin = (x, y) => { const { ox, oy, B } = merkez(); return Math.hypot(x - ox, y - oy - UC * B) < B * 0.085; };
 /** Ekrandaki nokta nerede: 'agac', 'dolap' ya da ikisinin arası 'yol' */
 export function bolge(x, y) {
-  const a = agacYeri(), r = askilikYeri();
-  if (tepeyeYakin(x, y) || enYakinDal((x - a.x) / a.w, (y - a.y) / a.h)) return 'agac';
+  const r = askilikYeri();
+  if (tepeyeYakin(x, y) || dalBul(x, y)) return 'agac';
   return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h ? 'dolap' : 'yol';
 }
 export function birak(id) {
   const o = sahne.tutulan.get(id);
   if (!o) return null;
   sahne.tutulan.delete(id);
-  const a = agacYeri();
-  let u = (o.hx - a.x) / a.w, v = (o.hy - a.y) / a.h;
-  const tepede = o.s.tepe && tepeyeYakin(o.hx, o.hy), dal = tepede ? { u: uc.u, v: uc.v + 0.012 } : enYakinDal(u, v);
-  if (dal) ({ u, v } = dal);
-  else {
-    // Düşüp kaybolmaz: yavaşça askılığa süzülür, yolda yeniden yakalanabilir
+  const tepede = o.s.tepe && tepeyeYakin(o.hx, o.hy), dal = tepede ? { y: 0, yon: 0 } : dalBul(o.hx, o.hy);
+  if (dal) {
+    tak({ s: o.s, y: dal.y, yon: dal.yon - donus.aci, tepede, aci: o.aci, hiz: o.hiz, bx: o.x, by: o.y });
+    return 'takildi';
+  }
+  if (bolge(o.hx, o.hy) === 'dolap') { // yavaşça askılığa süzülür
     sahne.donen.push({ ...o, yas: 0, bx: o.x, by: o.y, bboy: o.boy });
     return 'dondu';
   }
-  tak({ s: o.s, u, v, tepede, aci: o.aci, hiz: o.hiz });
-  return 'takildi';
+  yereBirak(o);
+  return 'dustu';
 }
-function tak({ s, u, v, tepede = false, aci = 0, hiz = 0 }) {
-  const a = agacYeri();
-  sahne.takili.push({ s, u, v, tepede, aci, hiz: hiz + rast(-1.5, 1.5), yas: 0, ortu: s.tepe ? null : dalOrtusu(u, v) });
+function tak({ s, y, yon, tepede = false, aci = 0, hiz = 0, bx, by }) {
+  const o = { s, y, yon, tepede, aci, hiz: hiz + rast(-1.5, 1.5), yas: 0, kx: 0, ky: 0 }, p = ekranda(o);
+  if (bx !== undefined) { o.kx = bx - p.x; o.ky = by - p.y; } // bırakıldığı yerden dalına kayar
+  sahne.takili.push(o);
   if (sahne.takili.length > EN_FAZLA_SUS) sahne.takili.shift();
-  simSac(a.x + u * a.w, a.y + v * a.h + agacBoyu(s, v) * 0.35, a.h * 0.12);
+  if (p.on > -0.2) simSac(p.x, p.y + agacBoyu(s, y) * 0.35, agacYeri().h * 0.12);
   notalar.push(...devamEt().map(n => n + yas));
+}
+
+// ---- Ağacı çevirme: boş dala basıp sürükleyince (fare, parmak ya da kameradaki el) ----
+export const cevirmeyeBasla = (id, x) => donus.tut(id, x);
+export const cevir = (id, x) => donus.cevir(id, x, agacYeri().h);
+export const cevirmeyiBitir = id => donus.birak(id);
+export const ceviriyor = id => donus.tutan?.id === id;
+
+// ---- Boşluğa bırakılan süsler düşer, ekranın altında üst üste birikir; oradan geri alınabilir ----
+const yerCapi = o => o.boy * 0.43 * Math.min(1, Math.sqrt(o.s.w / o.s.h)); // çarpışmada her süs bir top sayılır
+function yereBirak(o) {
+  const g = govde(o.s, o, o.boy);
+  sahne.yerde.push({ s: o.s, x: g.x, y: g.y, vx: sinirla(o.hvx ?? 0, -900, 900) * 0.25, vy: sinirla(o.hvy ?? 0, -500, 500) * 0.4, boy: o.boy, aci: o.aci, yas: 0, carpti: false });
+  if (sahne.yerde.length > EN_FAZLA_YERDE) { const e = sahne.yerde.shift(); sahne.dusen.push({ ...e, aski: ORTA, vy: 0, omur: 0.6 }); }
+}
+const ORTA = [0.5, 0.5];
+function yigilt(dt) {
+  const L = sahne.yerde, N = 4, h = dt / N, zemin = H - 4;
+  for (const o of L) { o.yas += dt; o.boy += (agacBoyu(o.s, 0.6) - o.boy) * Math.min(1, dt * 5); o.r = yerCapi(o); }
+  for (let k = 0; k < N; k++) {
+    for (const o of L) { o.vy += 1900 * h; o.x += o.vx * h; o.y += o.vy * h; o.degdi = false; }
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], dx = b.x - a.x, dy = b.y - a.y, u = Math.hypot(dx, dy) || 0.01, ic = a.r + b.r - u;
+      if (ic <= 0) continue;
+      const nx = u > 0.02 ? dx / u : 0.6, ny = u > 0.02 ? dy / u : 0.8, it = Math.max(0, ic - 0.4) * 0.42;
+      a.x -= nx * it; a.y -= ny * it; b.x += nx * it; b.y += ny * it;
+      const v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (v < 0) { const g = -v * (v < -90 ? 0.62 : 0.5); a.vx -= nx * g; a.vy -= ny * g; b.vx += nx * g; b.vy += ny * g; carp(a, -v); }
+      a.degdi = b.degdi = true;
+    }
+    for (const o of L) {
+      if (o.x < o.r) { o.x = o.r; o.vx = Math.abs(o.vx) * 0.4; } else if (o.x > G - o.r) { o.x = G - o.r; o.vx = -Math.abs(o.vx) * 0.4; }
+      const alt = zemin - Math.max(o.r, o.boy * 0.45); // uzun süs ekranın altından taşmasın
+      if (o.y > alt) { o.y = alt; carp(o, o.vy); o.vy = o.vy > 110 ? -o.vy * 0.34 : 0; o.degdi = true; }
+      if (o.degdi) { // yuvarlanır, sürtünmeyle durur
+        o.vx *= 1 - h * 2.6;
+        if (Math.abs(o.vx) < 5) o.vx = 0;
+        o.aci += o.vx / o.r * h;
+      }
+    }
+  }
+}
+function carp(o, hiz) {
+  if (hiz < 260 || o.yas - (o.carpti || -1) < 0.15) return;
+  o.carpti = o.yas;
+  cingirdat();
+  for (let i = 0; i < 7; i++) sahne.sim.push({ x: o.x + rast(-0.5, 0.5) * o.boy, y: o.y + o.r, vx: rast(-70, 70), vy: rast(-110, -20), omur: rast(0.4, 0.9), b: rast(0.8, 2), faz: rast(0, 6), renk: sec(SIM_RENK) });
 }
 
 // ---- Kartpostal ----
 export const TUR_SAYISI = SUSLER.length;
 export function kartKipi(acik) {
   for (const id of [...sahne.tutulan.keys()]) birak(id); // elde kalan süs ağacın üstündeyse takılır
+  donus.tutan = null;
   kartta = acik;
   sahne.donen = []; sahne.dusen = []; sahne.sim = [];
 }
-export const agacVerisi = () => sahne.takili.map(o => ({ tur: SUSLER.indexOf(o.s), u: o.u, v: o.v }));
+// Linkte u: çevredeki yeri (tur), v: yüksekliği; v = 0 ağacın tepesi demek
+const TAM = 2 * Math.PI;
+export const agacVerisi = () => sahne.takili.map(o => ({ tur: SUSLER.indexOf(o.s), u: ((o.yon / TAM) % 1 + 1) % 1, v: o.tepede ? 0 : o.y / EN_ALT }));
+// Ağaç dönmeden önce gönderilen kartlarda u ve v düz resmin üstündeki yerdi; süsler dönen ağacın ön yüzüne konur
+function yerine({ tur, u, v }, eski) {
+  const s = SUSLER[tur];
+  if (!eski) return v ? { s, y: v * EN_ALT, yon: u * TAM } : { s, y: 0, yon: 0, tepede: true };
+  if (s.tepe && v < 0.04) return { s, y: 0, yon: 0, tepede: true };
+  return { s, ...(yuzeyBul((u - 0.5) * 0.684, sinirla(v, 0.06, 0.92), 1) ?? { y: EN_ALT, yon: 1.57 }) };
+}
 /** Ağaç yeniden belirir, süsler takıldıkları sırayla tek tek yerine gelir */
-export function agaciKur(susler) {
+export function agaciKur(susler, eski) {
   sahne.takili = []; yas = 0; bastan();
   const ara = Math.min(0.5, 7 / susler.length);
-  gelecek = susler.map(({ tur, u, v }, i) => ({ an: BELIRME + 0.2 + i * ara, s: SUSLER[tur], u, v }));
+  gelecek = susler.map((k, i) => ({ an: BELIRME + 0.2 + i * ara, ...yerine(k, eski) }));
+  donus.aci = Math.PI / 2 - (gelecek.find(o => !o.tepede)?.yon ?? 0) + 0.5;
 }
 export function temizle() {
   for (const o of sahne.takili) {
     const p = ekranda(o);
-    sahne.dusen.push({ ...o, x: p.x, y: p.y, boy: agacBoyu(o.s, o.v), vy: rast(-120, 0), omur: 1 });
+    sahne.dusen.push({ ...o, x: p.x, y: p.y, boy: agacBoyu(o.s, o.y), vy: rast(-120, 0), omur: 1 });
   }
-  sahne.takili = [];
+  for (const o of sahne.yerde) sahne.dusen.push({ ...o, aski: ORTA, vy: rast(-420, -200), omur: 1 });
+  sahne.takili = []; sahne.yerde = [];
   bastan();
-}
-// Askının üstüne ağacın kendi dalından küçük bir parça konur; süs dalların arasından sarkıyor görünür
-function dalOrtusu(u, v) {
-  const B = 96, c = tuval(B, B), x = c.getContext('2d'), k = agac.naturalWidth * 0.075;
-  const g = x.createRadialGradient(B / 2, B * 0.42, B * 0.08, B / 2, B * 0.42, B * 0.4);
-  g.addColorStop(0, '#000'); g.addColorStop(0.5, '#000c'); g.addColorStop(1, '#0000');
-  x.drawImage(agac, u * agac.naturalWidth - k / 2, v * agac.naturalHeight - k / 2, k, k, 0, 0, B, B);
-  x.globalCompositeOperation = 'destination-in';
-  x.fillStyle = g; x.fillRect(0, 0, B, B);
-  return c;
 }
 const SIM_RENK = ['#ffe9a8', '#f3c65a', '#fff8e4', '#e9a3b0'];
 function simSac(x, y, yaricap) {
@@ -256,15 +285,22 @@ function simSac(x, y, yaricap) {
 // ---- Zaman ----
 export function ilerlet(dt, g, h) {
   G = g; H = h; yas += dt;
+  // Süs ağacın üstüne gelince ağaç yavaşlar ki istenen dala asılabilsin. Kart açılırken sıradaki süs öne gelsin diye hızlanır
+  const siradaki = gelecek.find(o => !o.tepede);
+  if (siradaki && DONME_HIZI) { const f = Math.PI / 2 - siradaki.yon - donus.aci, k = f - TAM * Math.round(f / TAM); donus.ilerlet(dt, sinirla(-k * 2.2, -2.2, 2.2), 5); }
+  else if ([...sahne.tutulan.values()].some(o => dalBul(o.hx, o.hy))) donus.ilerlet(dt, DONME_HIZI * 0.2, 6);
+  else donus.ilerlet(dt, DONME_HIZI * 0.8);
+  if (!kartta) yigilt(dt);
   while (gelecek.length && gelecek[0].an <= yas) tak(gelecek.shift());
   while (notalar.length && notalar[0] <= yas) { notalar.shift(); parla = 1; }
   parla = Math.max(0, parla - dt * 2.8);
   for (const o of sahne.tutulan.values()) {
-    const ex = o.x, a = agacYeri();
+    const ex = o.x, ey = o.y, a = agacYeri();
     o.yas += dt;
     if (Math.random() < dt * 26) sahne.sim.push({ x: o.x + rast(-0.3, 0.3) * o.boy, y: o.y + rast(0.1, 0.9) * o.boy, vx: rast(-12, 12), vy: rast(0, 30), omur: rast(0.5, 1), b: rast(0.8, 2.1), faz: rast(0, 6), renk: sec(SIM_RENK) });
     o.x += (o.hx - o.x) * Math.min(1, dt * 22);
     o.y += (o.hy - o.y) * Math.min(1, dt * 22);
+    o.hvx = (o.hvx ?? 0) * 0.7 + (o.x - ex) / dt * 0.3; o.hvy = (o.hvy ?? 0) * 0.7 + (o.y - ey) / dt * 0.3; // bırakınca bu hızla savrulur
     o.boy += (agacBoyu(o.s, (o.y - a.y) / a.h) * 1.22 - o.boy) * Math.min(1, dt * 8);
     // Elde taşınırken sarkaç gibi geride kalır
     o.hiz += (-o.aci * 70 - o.hiz * 6 + (o.x - ex) / Math.max(dt, 0.004) * 0.05) * dt;
@@ -280,8 +316,10 @@ export function ilerlet(dt, g, h) {
   sahne.donen = sahne.donen.filter(o => o.yas < 2.2);
   for (const o of sahne.takili) {
     o.yas += dt;
-    o.hiz += (-o.aci * 45 - o.hiz * 2.6) * dt;
+    const yatik = sinirla(DONME_HIZI - donus.hiz, -4, 4) * 0.09 * Math.max(0, Math.sin(o.yon + donus.aci)); // hızlı dönerken savrulur
+    o.hiz += ((yatik - o.aci) * 45 - o.hiz * 2.6) * dt;
     o.aci += o.hiz * dt;
+    const k = Math.exp(-dt * 12); o.kx *= k; o.ky *= k;
   }
   for (const o of sahne.dusen) { o.vy += 1500 * dt; o.y += o.vy * dt; o.aci += dt * 1.5; o.omur -= dt * 1.3; }
   sahne.dusen = sahne.dusen.filter(o => o.omur > 0);
@@ -308,16 +346,9 @@ const HALE = (() => {
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
   return c;
 })();
-const ISIK = (() => {
-  const c = tuval(64, 64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, '#fffbe6'); g.addColorStop(0.1, '#ffedb0'); g.addColorStop(0.22, '#ffcf6a88'); g.addColorStop(0.55, '#ffb84a26'); g.addColorStop(1, '#ffb04000');
-  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-  return c;
-})();
-
-function susCiz(x, s, px, py, boy, aci, t, alfa = 1, aski = s.tutma) {
+function susCiz(x, s, px, py, boy, aci, t, alfa = 1, aski = s.tutma, en = 1) {
   const k = boy / s.h;
-  x.save(); x.translate(px, py); x.rotate(aci); x.globalAlpha = alfa;
+  x.save(); x.translate(px, py); x.rotate(aci); x.scale(en, 1); x.globalAlpha = alfa;
   const enBuyuk = agacYeri().h * s.boy * 1.4 / s.h; // ağaçta, elde ve dolapta aynı hazır resim kullanılır
   x.drawImage(hazir(s.resim, s.resim.width * enBuyuk, s.resim.height * enBuyuk), (-aski[0] * s.w - s.pay) * k, (-aski[1] * s.h - s.pay) * k, s.resim.width * k, s.resim.height * k);
   for (const p of s.simler) { // ışık, süs sallandıkça yer değiştirir
@@ -328,31 +359,6 @@ function susCiz(x, s, px, py, boy, aci, t, alfa = 1, aski = s.tutma) {
     x.drawImage(PIRILTI, (p.u - aski[0]) * s.w * k - b / 2, (p.v - aski[1]) * boy - b / 2, b, b);
   }
   x.restore();
-}
-
-// Ağaç, kâğıda yayılan boya lekeleri gibi aşağıdan yukarı belirir
-const lekeler = Array.from({ length: 70 }, (_, i) => ({ u: rast(0, 1), v: 1 - i / 69, b: rast(0.32, 0.48), gec: rast(0, 0.05) }));
-let maske;
-function agacCiz(x, a) {
-  if (yas >= BELIRME) { x.drawImage(hazir(agac, a.w, a.h), a.x, a.y, a.w, a.h); return; }
-  const w = 500, h = Math.round(w * a.h / a.w);
-  maske ??= tuval(w, h);
-  const m = maske.getContext('2d'), p = yas / BELIRME;
-  m.globalCompositeOperation = 'source-over';
-  m.clearRect(0, 0, w, h);
-  for (const l of lekeler) {
-    const s = yumusak(sinirla((p - (1 - l.v) * 0.6 - l.gec) / 0.28, 0, 1)), r = l.b * w * s * 1.3;
-    if (r < 1) continue;
-    const g = m.createRadialGradient(l.u * w, l.v * h, r * 0.45, l.u * w, l.v * h, r);
-    g.addColorStop(0, '#000'); g.addColorStop(1, '#0000');
-    m.fillStyle = g; m.fillRect(0, 0, w, h);
-  }
-  m.globalCompositeOperation = 'source-in';
-  m.drawImage(agac, 0, 0, w, h);
-  x.drawImage(maske, a.x, a.y, a.w, a.h);
-  x.globalAlpha = yumusak(sinirla((p - 0.8) / 0.2, 0, 1)); // son anda keskin hâline geçer
-  x.drawImage(agac, a.x, a.y, a.w, a.h);
-  x.globalAlpha = 1;
 }
 
 function rafCiz(x, t, imlecler) {
@@ -415,30 +421,22 @@ function parmakCiz(x, e, t) {
 
 /** imlecler: [{id, x, y, n, kapali, kayip}] */
 export function ciz(x, t, imlecler) {
-  const a = agacYeri();
   yogunluk = x.getTransform().a;
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low'; // görseller zaten ekran boyutunda hazır
-  agacCiz(x, a);
-  for (const l of isiklar) {
-    const yan = sinirla((yas - BELIRME * 0.75 - (1 - l.v) * 1.4) * 2, 0, 1);
-    if (!yan) continue;
-    const b = a.h * 0.042 * l.b * (1 + parla * 0.5);
-    x.globalAlpha = yan * Math.min(1, 0.5 + 0.28 * Math.sin(t * l.hiz + l.faz) + parla * 0.4);
-    x.drawImage(ISIK, a.x + l.u * a.w - b / 2, a.y + l.v * a.h - b / 2, b, b);
-  }
-  x.globalAlpha = 1;
-  for (const o of sahne.takili) {
-    const p = ekranda(o), boy = agacBoyu(o.s, o.v) * (1 + 0.12 * Math.exp(-o.yas * 5) * Math.cos(o.yas * 18));
-    susCiz(x, o.s, p.x, p.y, boy, o.aci, t);
-    if (o.ortu) { const b = a.w * 0.075; x.drawImage(o.ortu, p.x - b / 2, p.y - b / 2, b, b); }
-  }
+  const takiliCiz = (o, q) => {
+    const boy = agacBoyu(o.s, o.y) * (1 + 0.12 * Math.exp(-o.yas * 5) * Math.cos(o.yas * 18)), c = Math.cos(donus.aci + (o.tepede ? o.tepeYon ??= -donus.aci : 0));
+    susCiz(x, o.s, q.x + o.kx, q.y + o.ky, boy, o.aci, t, 1, undefined, o.tepede ? (c < 0 ? -1 : 1) * Math.max(0.28, Math.abs(c)) : o.s.duz ? 0.5 + 0.5 * Math.abs(q.on) : 1);
+  };
+  agac3b.ciz(x, t, merkez(), donus.aci, yas, sahne.takili.filter(o => !o.tepede).map(o => ({ y: o.y, yon: o.yon, one: 0.045, ciz: q => takiliCiz(o, q) })), parla);
+  for (const o of sahne.takili) if (o.tepede) takiliCiz(o, ekranda(o));
   if (!kartta) rafCiz(x, t, imlecler);
-  for (const o of sahne.dusen) susCiz(x, o.s, o.x, o.y, o.boy, o.aci, t, sinirla(o.omur * 1.5, 0, 1));
+  for (const o of sahne.dusen) susCiz(x, o.s, o.x, o.y, o.boy, o.aci, t, sinirla(o.omur * 1.5, 0, 1), o.aski);
+  if (!kartta) for (const o of sahne.yerde) susCiz(x, o.s, o.x, o.y, o.boy, o.aci, t, 1, ORTA);
   for (const o of sahne.donen) susCiz(x, o.s, o.x, o.y, o.boy, o.aci, t);
   for (const [id, o] of sahne.tutulan) {
     // Tutulan süsün arkasında altın hale: bırakınca takılacaksa parlak, değilse soluk
     const kayip = imlecler.some(e => e.id === id && e.kayip);
-    const takilir = enYakinDal((o.hx - a.x) / a.w, (o.hy - a.y) / a.h) || (o.s.tepe && tepeyeYakin(o.hx, o.hy));
+    const takilir = dalBul(o.hx, o.hy) || (o.s.tepe && tepeyeYakin(o.hx, o.hy));
     o.hale = (o.hale ?? 0) + ((takilir ? 1 : 0.5) - (o.hale ?? 0)) * 0.15;
     const g = govde(o.s, o, o.boy), b = o.boy * (1.75 + 0.1 * Math.sin(t * 5));
     x.globalAlpha = o.hale * (kayip ? 0.5 + 0.4 * Math.sin(t * 9) : 1);

@@ -3,7 +3,8 @@ import { izleyici, elleriIsle } from './etkilesim.js';
 import { TEST, kaydet as testeYaz, testDugmesi } from './test-kaydi.js';
 import { sesiAc, kayitSesi } from './ses.js';
 import { kartYap, kartiKapat, gelenKart } from './kartpostal.js';
-import { gorselleriYukle, kagit, sahne, tut, tasi, birak, temizle, ilerlet, ciz, ustundeMi } from './agac.js';
+import { acilisAgaci } from './acilis.js';
+import { gorselleriYukle, kagit, sahne, tut, tasi, birak, temizle, ilerlet, ciz, ustundeMi, bolge, cevirmeyeBasla, cevir, cevirmeyiBitir, ceviriyor } from './agac.js';
 
 // El takibi dosyaları projenin içinde (MediaPipe Tasks Vision 0.10.14); worker için tam adres gerekir
 const MP = new URL('mediapipe', import.meta.url).href;
@@ -160,6 +161,7 @@ $('don').onclick = async () => {
 const gorseller = gorselleriYukle();
 gorseller.catch(() => {}); // hata, düğmeye basınca gösterilir
 if (gelenKart(gorseller)) $('giris').hidden = true;
+else acilisAgaci($('donenAgac'), $('donenAgac').firstElementChild).catch(h => console.error(h));
 const kilitle = k => { $('baslat').disabled = $('fareyle').disabled = k; };
 
 $('baslat').onclick = async () => {
@@ -185,17 +187,21 @@ $('fareyle').onclick = async () => {
   try { await gorseller; basla(); } catch (h) { console.error(h); durumYaz('Görseller yüklenemedi. Sayfayı yenileyip tekrar dene.'); kilitle(false); }
 };
 
-// Fare ve dokunma: süsü tut, sürükle, bırak
+// Fare ve dokunma: süsü tut, sürükle, bırak; boş dala basıp sürükleyince ağaç döner
 tuval.onpointerdown = e => {
-  if (!tut(e.pointerId, e.clientX, e.clientY)) return;
+  if (!tut(e.pointerId, e.clientX, e.clientY)) {
+    if (bolge(e.clientX, e.clientY) !== 'agac') return;
+    cevirmeyeBasla(e.pointerId, e.clientX);
+  }
   try { tuval.setPointerCapture(e.pointerId); } catch {}
 };
 tuval.onpointermove = e => {
   fare = { x: e.clientX, y: e.clientY };
   tasi(e.pointerId, e.clientX, e.clientY);
-  tuval.style.cursor = sahne.tutulan.has(e.pointerId) ? 'grabbing' : ustundeMi(e.clientX, e.clientY) ? 'grab' : '';
+  cevir(e.pointerId, e.clientX);
+  tuval.style.cursor = sahne.tutulan.has(e.pointerId) || ceviriyor(e.pointerId) ? 'grabbing' : ustundeMi(e.clientX, e.clientY) || bolge(e.clientX, e.clientY) === 'agac' ? 'grab' : '';
 };
-tuval.onpointerup = tuval.onpointercancel = e => { birak(e.pointerId); tuval.style.cursor = ''; };
+tuval.onpointerup = tuval.onpointercancel = e => { birak(e.pointerId); cevirmeyiBitir(e.pointerId); tuval.style.cursor = ''; };
 tuval.onpointerleave = () => { fare = null; };
 
 $('temizle').onclick = temizle;
