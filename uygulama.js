@@ -30,40 +30,56 @@ function kadraj(gw, gh) {
 }
 
 function elleriOku(simdi) {
+  if (bulucu?.mesgul && !bulucu.cpu && simdi - bulucu.gonderim > (tani.kare ? 3000 : 8000)) yedegeGec();
   if (!bulucu || bulucu.mesgul || video.readyState < 2 || video.currentTime === sonKare) return;
   sonKare = video.currentTime;
   bulucu.bak(simdi);
 }
 
+// ?tani: el takibinin durumu ekranın köşesine yazılır (tablette sorun ararken). ?cpu: ekran kartını kullanma
+const ARAMA = new URLSearchParams(location.search), TANI = ARAMA.has('tani'), CPU = ARAMA.has('cpu');
+const tani = { yol: '-', islemci: '-', kare: 0, el: 0, ms: 0, hatalar: 0, hata: '', basla: 0, gordu: false };
+// Bazı tabletlerde ekran kartıyla el takibi hata vermeden takılıp kalıyor: işlemciyle yeniden kur
+async function yedegeGec() {
+  const eski = bulucu; bulucu = null; eski.kapat?.();
+  tani.hata = 'ekran kartı takıldı, işlemciye geçildi';
+  bulucu = await bulucuKur(true);
+}
 const AYARLAR = {
   baseOptions: { modelAssetPath: MODEL }, runningMode: 'VIDEO',
   numHands: 1, // iki el aranınca hızlı hareket eden el ikinci bir el sanılıyor, süs geride kalıyordu
 };
 // El takibini arka planda kurar; tarayıcı izin vermezse ana sayfada çalıştırır
-async function bulucuKur() {
+async function bulucuKur(cpu = CPU) {
   try {
     const isci = new Worker(new URL('el-isci.js', import.meta.url));
     await new Promise((tamam, olmadi) => {
-      isci.onmessage = ({ data }) => (data.hazir ? tamam() : olmadi(new Error(data.hata)));
+      isci.onmessage = ({ data }) => (data.hazir ? (tani.islemci = data.islemci, tamam()) : olmadi(new Error(data.hata)));
       isci.onerror = e => olmadi(new Error(e.message));
-      isci.postMessage({ kur: { MP, ayar: AYARLAR } });
+      isci.postMessage({ kur: { MP, ayar: AYARLAR, cpu } });
     }).catch(h => { isci.terminate(); throw h; });
-    const b = { mesgul: false, async bak(t) {
-      b.mesgul = true;
+    const b = { mesgul: false, gonderim: 0, cpu: tani.islemci === 'CPU', kapat: () => isci.terminate(), async bak(t) {
+      b.mesgul = true; b.gonderim = performance.now();
       try { const resim = await createImageBitmap(video); isci.postMessage({ resim, t }, [resim]); } catch (h) { console.error(h); b.mesgul = false; }
     } };
     isci.onerror = e => { console.error(e.message); b.mesgul = false; };
-    isci.onmessage = ({ data }) => { b.mesgul = false; if (data.sonuc) elleriYorumla(data.sonuc, data.t, data.sure); };
+    isci.onmessage = ({ data }) => {
+      b.mesgul = false; Object.assign(tani, { islemci: data.islemci, hatalar: data.hatalar, hata: data.hata ?? tani.hata });
+      if (data.sonuc) elleriYorumla(data.sonuc, data.t, data.sure);
+    };
+    tani.yol = 'worker';
     return b;
   } catch (h) { console.warn('El takibi arka planda kurulamadı:', h); }
   const { FilesetResolver, HandLandmarker } = await import(`${MP}/vision_bundle.mjs`);
   const dosyalar = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
   const kur = delegate => HandLandmarker.createFromOptions(dosyalar, { ...AYARLAR, baseOptions: { ...AYARLAR.baseOptions, delegate } });
-  const m = await kur('GPU').catch(() => kur('CPU'));
+  tani.yol = 'ana sayfa'; tani.islemci = CPU ? 'CPU' : 'GPU';
+  const m = await kur(tani.islemci).catch(() => { tani.islemci = 'CPU'; return kur('CPU'); });
   return { mesgul: false, bak(t) { const bas = performance.now(), s = m.detectForVideo(video, t); elleriYorumla(s, t, performance.now() - bas); } };
 }
 
 function elleriYorumla(sonuc, simdi, sure) {
+  tani.kare++; tani.el = sonuc.landmarks.length; if (tani.el) tani.gordu = true; tani.ms = Math.round(sure);
   const k = kadraj(video.videoWidth, video.videoHeight);
   const bulunan = sonuc.landmarks.map((ham, i) => ({
     n: ham.map(p => ({ x: k.sol + (1 - p.x) * k.w, y: k.ust + p.y * k.h })), d: sonuc.worldLandmarks[i],
@@ -74,6 +90,18 @@ function elleriYorumla(sonuc, simdi, sure) {
     eller: izleyici.eller.map(e => ({ id: e.id, x: Math.round(e.x), y: Math.round(e.y), iki: +e.iki.toFixed(2), uc: +e.uc.toFixed(2), hiz: +e.hiz.toFixed(2), kapali: e.kapali, acik: Math.round(e.acikSure), kayip: Math.round(simdi - e.zaman), sus: sahne.tutulan.get(e.id)?.s.ad })),
     olaylar,
   });
+}
+
+function taniYaz() {
+  const satirlar = [
+    `video ${video.videoWidth}x${video.videoHeight}  ekran ${G}x${H}`,
+    `el takibi: ${bulucu ? tani.yol + ' / ' + tani.islemci : 'yok'}  kare ${tani.kare}  ${tani.ms} ms`,
+    `görülen el: ${tani.el}  takip: ${izleyici.eller.length}${izleyici.eller[0] ? (izleyici.eller[0].kapali ? ' (kapalı)' : ' (açık)') + ' iki ' + izleyici.eller[0].iki.toFixed(2) : ''}`,
+    `hata: ${tani.hatalar} ${tani.hata}`,
+    'Elini kameraya göster; bu kutunun fotoğrafını gönderirsen sorunu bulabiliriz.',
+  ];
+  x.save(); x.font = '13px monospace'; x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(8, H - 8 - satirlar.length * 18 - 8, Math.min(G - 16, 540), satirlar.length * 18 + 8);
+  x.fillStyle = '#fff'; satirlar.forEach((s, i) => x.fillText(s, 14, H - 8 - (satirlar.length - i) * 18 + 9)); x.restore();
 }
 
 function videoCiz(c) {
@@ -100,6 +128,8 @@ function kare(simdi) {
   ilerlet(dt, G, H);
   ciz(x, simdi / 1000, imlecler);
   $('bitti').disabled = !sahne.takili.length;
+  // El takibi 10 sn içinde hiç el görmediyse durum kutusu kendiliğinden çıkar (tablette sorun ararken)
+  if (TANI || (akis && tani.basla && !tani.gordu && simdi - tani.basla > 10000)) taniYaz();
   requestAnimationFrame(kare);
 }
 
@@ -173,6 +203,7 @@ $('baslat').onclick = async () => {
     await kamerayiAc();
     durumYaz('El takibi yükleniyor, ilk seferde biraz sürebilir…');
     bulucu = await bulucuKur();
+    tani.basla = performance.now();
     basla();
   } catch (h) {
     console.error(h);
