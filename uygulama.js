@@ -4,7 +4,7 @@ import { TEST, kaydet as testeYaz, testDugmesi } from './test-kaydi.js';
 import { sesiAc, kayitSesi } from './ses.js';
 import { kartYap, kartiKapat, gelenKart } from './kartpostal.js';
 import { acilisAgaci } from './acilis.js';
-import { gorselleriYukle, kagit, sahne, tut, tasi, birak, temizle, ilerlet, ciz, ustundeMi, bolge, cevirmeyeBasla, cevir, cevirmeyiBitir, ceviriyor } from './agac.js';
+import { gorselleriYukle, kagit, sahne, tut, tasi, birak, temizle, ilerlet, ciz, ustundeMi, bolge, harfNoktasinda, harfleriAcKapa, cevirmeyeBasla, cevir, cevirmeyiBitir, ceviriyor } from './agac.js';
 
 // El takibi dosyaları projenin içinde (MediaPipe Tasks Vision 0.10.14); worker için tam adres gerekir
 const MP = new URL('mediapipe', import.meta.url).href;
@@ -189,6 +189,7 @@ $('fareyle').onclick = async () => {
 
 // Fare ve dokunma: süsü tut, sürükle, bırak; boş dala basıp sürükleyince ağaç döner
 tuval.onpointerdown = e => {
+  if (harfNoktasinda(e.clientX, e.clientY)) { harfleriAcKapa(); return; }
   if (!tut(e.pointerId, e.clientX, e.clientY)) {
     if (bolge(e.clientX, e.clientY) !== 'agac') return;
     cevirmeyeBasla(e.pointerId, e.clientX);
@@ -199,7 +200,7 @@ tuval.onpointermove = e => {
   fare = { x: e.clientX, y: e.clientY };
   tasi(e.pointerId, e.clientX, e.clientY);
   cevir(e.pointerId, e.clientX);
-  tuval.style.cursor = sahne.tutulan.has(e.pointerId) || ceviriyor(e.pointerId) ? 'grabbing' : ustundeMi(e.clientX, e.clientY) || bolge(e.clientX, e.clientY) === 'agac' ? 'grab' : '';
+  tuval.style.cursor = sahne.tutulan.has(e.pointerId) || ceviriyor(e.pointerId) ? 'grabbing' : ustundeMi(e.clientX, e.clientY) || harfNoktasinda(e.clientX, e.clientY) ? 'pointer' : bolge(e.clientX, e.clientY) === 'agac' ? 'grab' : '';
 };
 tuval.onpointerup = tuval.onpointercancel = e => { birak(e.pointerId); cevirmeyiBitir(e.pointerId); tuval.style.cursor = ''; };
 tuval.onpointerleave = () => { fare = null; };
