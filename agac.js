@@ -37,7 +37,7 @@ function hazir(kaynak, w, h) {
   return c;
 }
 
-let yogunluk = 1, agac3b, harfBos, harfDugme, HARF_SUSLERI = [], harfAcik = false, puskul, askilik, askiGolge, yas = 0, G = 1, H = 1;
+let yogunluk = 1, agac3b, harfBos, harfDugme, HARF_SUSLERI = [], harfAcik = false, puskul, askilik, askiGolge, dikey, yas = 0, G = 1, H = 1;
 export let kagit;
 export const sahne = { takili: [], yerde: [], dusen: [], donen: [], sim: [], tutulan: new Map() };
 let notalar = [], parla = 0;
@@ -51,7 +51,7 @@ async function yukle(ad, uzanti) {
 
 export async function gorselleriYukle() {
   let agac, dallar;
-  [kagit, agac, dallar, puskul, askilik, harfBos] = await Promise.all([yukle('kagit', 'jpg'), yukle('agac', 'webp'), yukle('dallar', 'webp'), yukle('puskul', 'webp'), yukle('askilik', 'webp'), yukle('harf', 'webp')]);
+  [kagit, agac, dallar, puskul, askilik, harfBos, dikey] = await Promise.all([yukle('kagit', 'jpg'), yukle('agac', 'webp'), yukle('dallar', 'webp'), yukle('puskul', 'webp'), yukle('askilik', 'webp'), yukle('harf', 'webp'), yukle('dikey-dolap', 'webp')]);
   await Promise.all(SUSLER.map(async s => susHazirla(s, await yukle(s.ad, 'webp'))));
   // Harf süsleri baştan hazırlanır ki dolapta hemen görünsün
   HARF_SUSLERI = await Promise.all(ALFABE.split('').map(harfSusu));
@@ -105,7 +105,7 @@ function simYerleri({ data, width: w, height: h }) {
   return yerler;
 }
 
-// ---- Yerleşim: yatay ekranda süsler solda, ağaç sağda; dikey ekranda süsler altta ----
+// ---- Yerleşim: yatay ekranda süsler solda, ağaç sağda; dikey ekranda süsler sağ kenarda ince bir dolapta ----
 const yatay = () => G > H * 1.05;
 let kartta = false, gelecek = []; // kartpostalda yalnızca ağaç çizilir
 function agacYeri() {
@@ -114,33 +114,62 @@ function agacYeri() {
     const h = Math.min(H * 0.86, G * 0.92 / oran), w = h * oran;
     return { x: (G - w) / 2, y: (H - h) * 0.72, w, h };
   }
-  const h = Math.min(yatay() ? H * 0.86 : H * 0.5, G * (yatay() ? 0.5 : 0.94) / oran), w = h * oran;
-  return { x: (yatay() ? Math.min(G * 0.8, G * 0.985 - w / 2) : G / 2) - w / 2, y: (yatay() ? H * 0.985 : H * 0.6) - h, w, h };
+  if (!yatay()) { // dolabın solunda, ekranın alt yarısında: yüz üstte açık kalır
+    const bos = G - dikeyEn() - G * 0.05, h = Math.min(H * 0.62, bos * 1.02 / oran), w = h * oran;
+    return { x: bos / 2 - w / 2, y: H * 0.93 - h, w, h };
+  }
+  const h = Math.min(H * 0.86, G * 0.5 / oran), w = h * oran;
+  return { x: Math.min(G * 0.8, G * 0.985 - w / 2) - w / 2, y: H * 0.985 - h, w, h };
+}
+// Dikey dolap resmi (gorseller/dikey-dolap.webp): köşeler olduğu gibi, kenarlar uzatılarak çizilir
+const DIKEY = { w: 369, h: 1521, yan: 0.24, ust: 0.13, alt: 0.075, kenar: 40, icUst: 152, icAlt: 38 };
+const dikeyEn = () => Math.min(G * 0.22, H * 0.12); // süsler açıkken; harfler açıkken iki katı
+const dikeyOlcek = () => dikeyEn() / DIKEY.w;
+function dolapIci() {
+  const r = askilikYeri(), k = dikeyOlcek();
+  const ix = r.x + DIKEY.kenar * k, iy = r.y + DIKEY.icUst * k;
+  return { ix, iy, iw: r.w - 2 * DIKEY.kenar * k, ih: r.y + r.h - DIKEY.icAlt * k - iy };
 }
 // Askılık resminin içindeki üç çubuğun yeri (resme oranla)
 const CUBUK = [0.171, 0.416, 0.663], IC = [0.09, 0.91];
 function askilikYeri() {
+  if (!yatay()) { // telefonda sağ kenarda, yüksekliğin ortasında: el kadrajın altına inmesin
+    const w = dikeyEn() * (harfAcik ? 2 : 1), h = H * 0.6;
+    return { x: G - G * 0.025 - w, y: H * 0.14, w, h };
+  }
   const oran = askilik.naturalWidth / askilik.naturalHeight;
-  // Altta, düşen süslerin biriktiği yer açık kalır
-  const h = yatay() ? Math.min(H * 0.76, G * 0.34 / oran) : Math.min(H * (harfAcik ? 0.39 : 0.32), G * (harfAcik ? 0.985 : 0.94) / oran), w = h * oran;
-  return yatay() ? { x: G * 0.025, y: H * 0.12 + (H * 0.76 - h) / 2, w, h } : { x: (G - w) / 2, y: H * 0.93 - h, w, h };
+  const h = Math.min(H * 0.76, G * 0.34 / oran), w = h * oran;
+  return { x: G * 0.025, y: H * 0.12 + (H * 0.76 - h) / 2, w, h };
 }
-/** Dolabın sağ yanında asılı madalyon: basınca dolapta harfler belirir, yine basınca süsler geri gelir */
+/** Dolabın yanında asılı madalyon: basınca dolapta harfler belirir, yine basınca süsler geri gelir */
 export function harfNoktasi() {
-  const a = askilikYeri(), bos = G - a.x - a.w, h = Math.min(a.h * 0.2, yatay() ? G * 0.07 : Math.max(bos * 1.15, H * 0.07)), w = h * 354 / 440;
-  // Yanda yer yoksa (telefonda harfler açıkken) dolabın sağ üst köşesinin üstüne asılır
-  return bos > w * 1.25 ? { x: a.x + a.w + w * 0.62, y: a.y + a.h * 0.2, w, h, yan: true } : { x: a.x + a.w - w * 0.9, y: a.y - h * 0.95, w, h };
+  const a = askilikYeri();
+  if (!yatay()) { // telefonda dolabın altına asılı
+    const h = Math.min(dikeyEn() * 0.85, H * 0.09), w = h * 354 / 440;
+    return { x: a.x + a.w - dikeyEn() / 2, y: a.y + a.h + h * 0.18, w, h, alt: true };
+  }
+  const bos = G - a.x - a.w, h = Math.min(a.h * 0.2, G * 0.07), w = h * 354 / 440;
+  return { x: a.x + a.w + w * 0.62, y: a.y + a.h * 0.2, w, h, yan: bos > w * 1.25 };
 }
-// Harfler açıkken dolabın içi kâğıtla örtülür, harfler beş sıra ipe asılır
-const HARF_IC = [0.075, 0.105, 0.925, 0.95], SUTUN = 6, SIRA = 5;
+// Harfler açıkken dolabın içi kâğıtla örtülür, harfler sıra sıra ipe asılır
+const HARF_IC = [0.075, 0.105, 0.925, 0.95];
+function harfDuzeni() {
+  if (!yatay()) return { ...dolapIci(), sutun: 3, sira: Math.ceil(ALFABE.length / 3) };
+  const a = askilikYeri(), [x0, y0, x1, y1] = HARF_IC;
+  return { ix: a.x + x0 * a.w, iy: a.y + y0 * a.h, iw: (x1 - x0) * a.w, ih: (y1 - y0) * a.h, sutun: 6, sira: 5 };
+}
 export function harfYeri(i) {
-  const a = askilikYeri(), [x0, y0, x1, y1] = HARF_IC, g = (x1 - x0) * a.w / SUTUN, s = (y1 - y0) * a.h / SIRA;
-  return { x: a.x + (x0 + 0.5 / SUTUN * (x1 - x0)) * a.w + (i % SUTUN) * g, y: a.y + y0 * a.h + Math.floor(i / SUTUN) * s + s * 0.1, h: Math.min(s * 0.86, g * 1.2) };
+  const { ix, iy, iw, ih, sutun, sira } = harfDuzeni(), g = iw / sutun, s = ih / sira;
+  return { x: ix + g * (i % sutun + 0.5), y: iy + Math.floor(i / sutun) * s + s * 0.1, h: Math.min(s * 0.86, g * 1.2) };
 }
 export function harfleriAcKapa() { harfAcik = !harfAcik; cingirdat(); }
 export const harfleriGosteriyor = () => harfAcik;
 export const harfNoktasinda = (x, y) => { if (!harfDugme || yas < BELIRME) return false; const n = harfNoktasi(); return Math.hypot(x - n.x, y - n.y - n.h * 0.5) < n.h * 0.62; };
 function rafYeri(i) {
+  if (!yatay()) { // tek sütun: her süs kendi çubuğuna asılı
+    const { ix, iy, iw, ih } = dolapIci(), s = ih / SUSLER.length;
+    return { x: ix + iw / 2, y: iy + i * s + s * 0.08, h: Math.min(iw * 1.1, s * 1.15), cubuk: iy + i * s };
+  }
   const a = askilikYeri(), g = (IC[1] - IC[0]) * a.w / 3;
   return { x: a.x + IC[0] * a.w + g * (i % 3 + 0.5), y: a.y + CUBUK[Math.floor(i / 3)] * a.h, h: Math.min(g, (CUBUK[1] - CUBUK[0]) * a.h) * 1.02 };
 }
@@ -149,6 +178,11 @@ const agacBoyu = (s, y) => agacYeri().h * s.boy * (0.82 + 0.36 * sinirla(y, 0, 1
 const merkez = () => { const a = agacYeri(); return { ox: a.x + a.w / 2, oy: a.y, B: a.h }; };
 const UC = 0.035; // yıldızın oturduğu tepe noktası
 const donus = new Donus();
+// Ağaç süslerken ve kartta hep aynı açıda durur; süsler astığın yerde kalır.
+// Yalnızca dönen ağaçta süslenmiş eski kartlarda, arkadaki süsler görünsün diye döner.
+const SABIT_ACI = donus.aci;
+const gorunur = o => o.tepede || Math.sin(o.yon + SABIT_ACI) > -0.05;
+const sabitMi = () => !kartta || (sahne.takili.every(gorunur) && gelecek.every(gorunur));
 const ekranda = o => {
   const { ox, oy, B } = merkez(), q = o.tepede ? { x: 0, y: UC, on: 1 } : yuzey(o.y, o.yon + donus.aci);
   return { x: ox + q.x * B, y: oy + q.y * B, on: q.on };
@@ -222,10 +256,11 @@ function tak({ s, y, yon, tepede = false, aci = 0, hiz = 0, bx, by }) {
 }
 
 // ---- Ağacı çevirme: boş dala basıp sürükleyince (fare, parmak ya da kameradaki el) ----
-export const cevirmeyeBasla = (id, x) => donus.tut(id, x);
+export const cevirmeyeBasla = (id, x) => { if (!sabitMi()) donus.tut(id, x); };
 export const cevir = (id, x) => donus.cevir(id, x, agacYeri().h);
 export const cevirmeyiBitir = id => donus.birak(id);
 export const ceviriyor = id => donus.tutan?.id === id;
+export const donusAcisi = () => donus.aci;
 
 // ---- Boşluğa bırakılan süsler düşer, ekranın altında üst üste birikir; oradan geri alınabilir ----
 const yerCapi = o => o.boy * 0.43 * Math.min(1, Math.sqrt(o.s.w / o.s.h)); // çarpışmada her süs bir top sayılır
@@ -292,7 +327,7 @@ export async function agaciKur(susler, eski) {
   sahne.takili = []; yas = 0; bastan();
   const ara = Math.min(0.5, 7 / susler.length);
   gelecek = susler.map((k, i) => ({ an: BELIRME + 0.2 + i * ara, ...yerine(k, eski) }));
-  donus.aci = Math.PI / 2 - (gelecek.find(o => !o.tepede)?.yon ?? 0) + 0.5;
+  donus.aci = sabitMi() ? SABIT_ACI : Math.PI / 2 - (gelecek.find(o => !o.tepede)?.yon ?? 0) + 0.5;
 }
 export function temizle() {
   for (const o of sahne.takili) {
@@ -316,8 +351,8 @@ export function ilerlet(dt, g, h) {
   G = g; H = h; yas += dt;
   // Süs ağacın üstüne gelince ağaç yavaşlar ki istenen dala asılabilsin. Kart açılırken sıradaki süs öne gelsin diye hızlanır
   const siradaki = gelecek.find(o => !o.tepede);
-  if (siradaki && DONME_HIZI) { const f = Math.PI / 2 - siradaki.yon - donus.aci, k = f - TAM * Math.round(f / TAM); donus.ilerlet(dt, sinirla(-k * 2.2, -2.2, 2.2), 5); }
-  else if ([...sahne.tutulan.values()].some(o => dalBul(o.hx, o.hy))) donus.ilerlet(dt, DONME_HIZI * 0.2, 6);
+  if (sabitMi()) { donus.aci = SABIT_ACI; donus.hiz = DONME_HIZI; } // hiz: süsler dönüyormuş gibi savrulmasın diye dengede
+  else if (siradaki && DONME_HIZI) { const f = Math.PI / 2 - siradaki.yon - donus.aci, k = f - TAM * Math.round(f / TAM); donus.ilerlet(dt, sinirla(-k * 2.2, -2.2, 2.2), 5); }
   else donus.ilerlet(dt, DONME_HIZI * 0.8);
   if (!kartta) yigilt(dt);
   while (gelecek.length && gelecek[0].an <= yas) tak(gelecek.shift());
@@ -390,24 +425,59 @@ function susCiz(x, s, px, py, boy, aci, t, alfa = 1, aski = s.tutma, en = 1) {
   x.restore();
 }
 
+// Dikey dolap dokuz parçada çizilir: köşeler ölçekle, kenarlar uzatılarak. Gölgesiyle bir kez hazırlanıp saklanır
+let dikeyKalip = null;
+function dikeyCiz(x, r) {
+  const d = yogunluk, p = 26, k = dikeyOlcek(), anahtar = `${r.w}|${r.h}|${d}`;
+  if (dikeyKalip?.anahtar !== anahtar) {
+    const W = r.w + 2 * p, Hh = r.h + 2 * p, ham = tuval(Math.round(W * d), Math.round(Hh * d)), h = ham.getContext('2d');
+    h.scale(d, d); h.imageSmoothingQuality = 'high';
+    const sx = [0, DIKEY.w * DIKEY.yan, DIKEY.w * (1 - DIKEY.yan), DIKEY.w], sy = [0, DIKEY.h * DIKEY.ust, DIKEY.h * (1 - DIKEY.alt), DIKEY.h];
+    const dx = [p, p + sx[1] * k, p + r.w - (sx[3] - sx[2]) * k, p + r.w], dy = [p, p + sy[1] * k, p + r.h - (sy[3] - sy[2]) * k, p + r.h];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
+      h.drawImage(dikey, sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j], dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]);
+    const c = tuval(ham.width, ham.height), g = c.getContext('2d');
+    g.shadowColor = '#2a1a1290'; g.shadowBlur = 14 * d; g.shadowOffsetY = 6 * d;
+    g.drawImage(ham, 0, 0);
+    // İçini gölgesiz yeniden çiz ki arkadaki el net görünsün
+    g.shadowColor = 'transparent';
+    const kx = (p + DIKEY.kenar * k) * d, ky = (p + DIKEY.icUst * k * 0.7) * d;
+    g.beginPath(); g.rect(kx, ky, c.width - 2 * kx, c.height - ky - (p + DIKEY.icAlt * k) * d); g.clip();
+    g.clearRect(0, 0, c.width, c.height); g.drawImage(ham, 0, 0);
+    dikeyKalip = { c, anahtar };
+  }
+  x.drawImage(dikeyKalip.c, r.x - p, r.y - p, r.w + 2 * p, r.h + 2 * p);
+}
+// Pirinç çubuk, askılık resminden üç parçada alınır (iki uçtaki tutamak bozulmasın)
+const CUBUK_KAYNAK = { y0: 156, y1: 228, orta: 191.5, sol: [50, 96], sag: [1004, 1050] };
+function cubukCiz(x, r, y) {
+  const { ix, iw } = dolapIci(), k = dikeyOlcek() * 1.1, c = CUBUK_KAYNAK, h = (c.y1 - c.y0) * k, ust = y - (c.orta - c.y0) * k;
+  const bw = (c.sol[1] - c.sol[0]) * k;
+  x.drawImage(askilik, c.sol[0], c.y0, c.sol[1] - c.sol[0], c.y1 - c.y0, ix, ust, bw, h);
+  x.drawImage(askilik, c.sol[1] + 4, c.y0, c.sag[0] - c.sol[1] - 8, c.y1 - c.y0, ix + bw, ust, iw - 2 * bw, h);
+  x.drawImage(askilik, c.sag[0], c.y0, c.sag[1] - c.sag[0], c.y1 - c.y0, ix + iw - bw, ust, bw, h);
+}
+
 function rafCiz(x, t, imlecler) {
   const gel = yumusak(sinirla((yas - BELIRME * 0.6) / 1, 0, 1));
   if (!gel) return;
   x.globalAlpha = gel;
   const r = askilikYeri();
-  const o = r.w / askilik.naturalWidth;
-  const gw = askiGolge.width * o, gh = askiGolge.height * o;
-  x.drawImage(hazir(askiGolge, gw, gh), r.x - 60 * o, r.y - 60 * o, gw, gh);
+  if (yatay()) {
+    const o = r.w / askilik.naturalWidth;
+    const gw = askiGolge.width * o, gh = askiGolge.height * o;
+    x.drawImage(hazir(askiGolge, gw, gh), r.x - 60 * o, r.y - 60 * o, gw, gh);
+  } else dikeyCiz(x, r);
   const vurgula = (s, g, r) => {
     const yakin = imlecler.some(e => Math.hypot(e.x - g.x, e.y - g.y) < r);
     s.vurgu = (s.vurgu ?? 0) + ((yakin ? 1 : 0) - (s.vurgu ?? 0)) * 0.18;
   };
   if (harfAcik) {
-    const [x0, y0, x1, y1] = HARF_IC, ix = r.x + x0 * r.w, iy = r.y + y0 * r.h, iw = (x1 - x0) * r.w, ih = (y1 - y0) * r.h;
+    const { ix, iy, iw, ih, sutun, sira } = harfDuzeni();
     x.drawImage(kagit, kagit.naturalWidth * 0.3, kagit.naturalHeight * 0.3, kagit.naturalWidth * 0.4, kagit.naturalHeight * 0.4, ix, iy, iw, ih);
     x.strokeStyle = '#b08d57'; x.lineWidth = 1; x.strokeRect(ix + 0.5, iy + 0.5, iw - 1, ih - 1);
-    for (let k = 0; k < SIRA; k++) { // her sıra ince altın bir ipe asılı
-      const y = harfYeri(k * SUTUN).y;
+    for (let k = 0; k < sira; k++) { // her sıra ince altın bir ipe asılı
+      const y = harfYeri(k * sutun).y;
       x.strokeStyle = '#c99a3f'; x.lineWidth = Math.max(1, r.h * 0.004);
       x.beginPath(); x.moveTo(ix + 3, y); x.quadraticCurveTo(ix + iw / 2, y + ih * 0.012, ix + iw - 3, y); x.stroke();
     }
@@ -417,7 +487,9 @@ function rafCiz(x, t, imlecler) {
       susCiz(x, s, yer.x, yer.y, yer.h * (1 + s.vurgu * 0.16), Math.sin(t * 1.1 + i * 1.3) * 0.04 + Math.sin(t * 7) * 0.05 * s.vurgu, t, gel);
     });
   } else SUSLER.forEach((s, i) => {
-    const yer = rafYeri(i), boy = rafBoyu(s, yer), g = govde(s, yer, boy, s.rafTutma);
+    const yer = rafYeri(i);
+    if (yer.cubuk) cubukCiz(x, r, yer.y - yer.h * 0.02);
+    const boy = rafBoyu(s, yer), g = govde(s, yer, boy, s.rafTutma);
     vurgula(s, g, yer.h * 0.5);
     susCiz(x, s, yer.x, yer.y, boy * (1 + s.vurgu * 0.14), Math.sin(t * 1.1 + i * 1.7) * 0.035 + Math.sin(t * 7) * 0.05 * s.vurgu, t, gel, s.rafTutma);
   });
@@ -427,6 +499,7 @@ function rafCiz(x, t, imlecler) {
     // Pirinç kanca ve arkasında nabız gibi atan altın nokta
     x.strokeStyle = '#9a7432'; x.lineWidth = Math.max(1.5, n.h * 0.035); x.lineCap = 'round';
     if (n.yan) { x.beginPath(); x.moveTo(n.x - n.w * 0.62, n.y); x.lineTo(n.x, n.y); x.stroke(); }
+    if (n.alt) { x.beginPath(); x.moveTo(n.x, n.y - n.h * 0.2); x.lineTo(n.x, n.y + n.h * 0.05); x.stroke(); }
     const b = n.h * (1.5 + 0.18 * Math.sin(t * 3.2) + harfDugme.vurgu * 0.3);
     x.globalAlpha = gel * (0.55 + 0.25 * Math.sin(t * 3.2));
     x.drawImage(HALE, n.x - b / 2, n.y + n.h * 0.55 - b / 2, b, b);
@@ -448,6 +521,20 @@ function puskulCiz(x, px, py, boy, aci) {
 }
 
 /** Parmak uçlarında çobanpüskülü, aralarında minik ışıklı altın ip; parmaklar birleşince ışıldayan tek püskül */
+// Süs tutulunca yanında 🤏 baloncuğu belirir: kullanıcı süsü tuttuğunu hemen anlasın
+function tutmaIsareti(x, o, g, t) {
+  const gecen = t - (o.tutmaAni ??= t), r = sinirla(H * 0.028, 15, 26) * (1 + 0.45 * Math.exp(-gecen * 7) * Math.sin(gecen * 22) + (gecen < 0.12 ? gecen / 0.12 - 1 : 0));
+  if (r <= 0) return;
+  const bx = g.x + o.boy * 0.42 + r * 0.6, by = g.y - o.boy * 0.42 - r * 0.4;
+  x.save();
+  x.shadowColor = '#0005'; x.shadowBlur = 6; x.shadowOffsetY = 2;
+  x.fillStyle = '#fffaf0'; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill();
+  x.shadowColor = 'transparent'; x.strokeStyle = '#d9a94a'; x.lineWidth = 2; x.stroke();
+  x.font = `${Math.round(r * 1.15)}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🤏', bx, by + r * 0.06);
+  x.restore();
+}
+
 function parmakCiz(x, e, t) {
   const boy = sinirla(H * 0.062, 30, 64);
   if (e.kapali) {
@@ -502,6 +589,7 @@ export function ciz(x, t, imlecler) {
     x.drawImage(HALE, g.x - b / 2, g.y - b / 2, b, b);
     x.globalAlpha = 1;
     susCiz(x, o.s, o.x, o.y, o.boy, o.aci, t);
+    tutmaIsareti(x, o, g, t);
   }
   for (const p of sahne.sim) {
     const g = 0.35 + 0.65 * Math.abs(Math.sin(p.omur * 9 + p.faz));

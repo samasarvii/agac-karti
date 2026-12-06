@@ -1,7 +1,7 @@
 import { AYAR } from './tutma.js';
 import { izleyici, elleriIsle } from './etkilesim.js';
 import { TEST, kaydet as testeYaz, testDugmesi } from './test-kaydi.js';
-import { sesiAc, kayitSesi } from './ses.js';
+import { sesiAc, kayitSesi, sesiKapat, sessizMi } from './ses.js';
 import { kartYap, kartiKapat, gelenKart } from './kartpostal.js';
 import { acilisAgaci } from './acilis.js';
 import { gorselleriYukle, kagit, sahne, tut, tasi, birak, temizle, ilerlet, ciz, ustundeMi, bolge, harfNoktasinda, harfleriAcKapa, cevirmeyeBasla, cevir, cevirmeyiBitir, ceviriyor } from './agac.js';
@@ -237,6 +237,14 @@ tuval.onpointerup = tuval.onpointercancel = e => { birak(e.pointerId); cevirmeyi
 tuval.onpointerleave = () => { fare = null; };
 
 $('temizle').onclick = temizle;
+
+function sesDugmesi() {
+  const s = sessizMi(), b = $('sesDugme');
+  b.textContent = s ? '🔇' : '🔊';
+  b.title = b.ariaLabel = s ? 'Müziği aç' : 'Müziği kapat';
+}
+$('sesDugme').onclick = () => { sesiKapat(!sessizMi()); sesDugmesi(); };
+sesDugmesi();
 
 let kayit = null;
 $('kaydet').onclick = () => {

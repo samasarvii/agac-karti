@@ -2,13 +2,22 @@ import { SARKILAR, coz } from './sarkilar.js';
 
 let ctx, cikis, hisirti;
 let sarki = 0, parca = 0, bitis = 0;
+const SES = 0.5;
+let sessiz = localStorage.getItem('agac-karti-sessiz') === '1';
+export const sessizMi = () => sessiz;
+/** Müziği ve sesleri kapatır ya da açar; seçim tarayıcıda hatırlanır */
+export function sesiKapat(k) {
+  sessiz = k;
+  try { localStorage.setItem('agac-karti-sessiz', k ? '1' : '0'); } catch {}
+  cikis?.gain.setTargetAtTime(k ? 0 : SES, ctx.currentTime, 0.05);
+}
 export let kayitSesi = null;
 
 export function sesiAc() {
   if (ctx) return ctx.resume();
   ctx = new AudioContext();
   cikis = ctx.createGain();
-  cikis.gain.value = 0.5;
+  cikis.gain.value = sessiz ? 0 : SES;
   const sinir = ctx.createDynamicsCompressor();
   const yanki = ctx.createDelay(1), geri = ctx.createGain(), islak = ctx.createGain();
   yanki.delayTime.value = 0.16; geri.gain.value = 0.3; islak.gain.value = 0.16;
