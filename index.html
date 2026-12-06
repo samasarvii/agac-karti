@@ -43,6 +43,32 @@
   .dugmeler button + button:hover { background: #8f1f3a14; }
   #uygulamaIci { margin-bottom: 1.2rem; }
   #durum { min-height: 2.8em; max-width: 27em; margin: 1.3rem 0 0; text-wrap: pretty; }
+  /* Nasıl süslenir? */
+  .nasilAc { display: inline-flex; align-items: center; gap: .55em; margin-top: 1.1rem; padding: .2rem 0; background: none; color: #8f1f3a; font-size: 1.15rem; text-decoration: underline; text-decoration-color: #b08d57; text-underline-offset: 5px; }
+  .nasilAc:hover { background: none; color: #a52b48; }
+  .nasilAc span { display: grid; place-items: center; width: 1.9em; height: 1.9em; padding-left: .15em; border-radius: 50%; font-size: .7em; color: #fff6e8; background: radial-gradient(circle at 35% 30%, #c0475f, #8f1f3a 70%); box-shadow: 0 0 0 2px #f3eadb, 0 0 0 3px #b08d57; }
+  #nasil { width: min(100% - 1.5rem, 62rem); max-height: calc(100dvh - 1.5rem); overflow: auto; padding: clamp(1.4rem, 4vw, 2.8rem); border: 0; border-radius: 3px; color: #3d2a26; text-align: center;
+    background: radial-gradient(ellipse at center, #0000 55%, #b5865a33 100%), url(gorseller/kagit.jpg) center / cover;
+    box-shadow: inset 0 0 0 1px #b08d57, inset 0 0 0 7px #f6ecd8, inset 0 0 0 8px #b08d5799, 0 30px 80px #0008; }
+  #nasil::backdrop { background: #1b3527d9; backdrop-filter: blur(3px); }
+  #nasil[open] { animation: gelis .6s cubic-bezier(.2, .8, .3, 1); }
+  #nasil h2 { margin: 0; font: 400 clamp(2.2rem, 5vw, 3.4rem)/1.05 "Berkshire Swash", Georgia, serif; color: #8f1f3a; }
+  .nasilOzet { margin: .6rem auto 1.4rem; max-width: 30em; font-size: 1.2rem; }
+  .kapat { position: sticky; top: 0; float: right; width: 2.4rem; height: 2.4rem; margin: -1rem -1rem 0 0; padding: 0; border-radius: 50%; font-size: 1.6rem; line-height: 1; background: #fbf3e4; color: #8f1f3a; box-shadow: 0 0 0 1px #b08d57; }
+  .kapat:hover { background: #fff; }
+  .nasilVideo { margin: 0 auto 2rem; max-width: 46rem; transform: rotate(-.6deg); background: #fffaf0; padding: .7rem .7rem .4rem; box-shadow: 0 2px 3px #0003, 0 14px 30px #3d2a2633; }
+  .nasilVideo video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #e9dcc5; }
+  .nasilVideo figcaption { padding: .45rem 0 .1rem; font: 500 1.3rem Caveat, cursive; color: #5a463c; }
+  .adimlar { list-style: none; counter-reset: adim; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1.4rem .9rem; margin: 0 0 1.6rem; padding: 0; }
+  .adimlar li { counter-increment: adim; position: relative; padding: .6rem .6rem 1rem; background: #fffaf0cc; box-shadow: 0 1px 2px #0002, 0 8px 20px #3d2a2622; text-align: center; }
+  .adimlar li:nth-child(odd) { transform: rotate(-1deg); } .adimlar li:nth-child(even) { transform: rotate(1.1deg); }
+  .adimlar li::before { content: counter(adim); position: absolute; top: -.8rem; left: -.6rem; width: 2.3rem; height: 2.3rem; display: grid; place-items: center; border-radius: 50%; font: 400 1.3rem "Berkshire Swash", serif; color: #fff6e8; background: radial-gradient(circle at 35% 30%, #c0475f, #8f1f3a 70%); box-shadow: 0 0 0 2px #f3eadb, 0 0 0 3px #b08d57, 0 3px 6px #0004; }
+  .adimlar img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  .adimlar h3 { margin: .7rem 0 .25rem; font: 400 1.45rem "Berkshire Swash", Georgia, serif; color: #8f1f3a; }
+  .adimlar p { margin: 0; font-size: 1.08rem; line-height: 1.3; }
+  .ipuclari { max-width: 38rem; margin: 0 auto 1.6rem; padding: 0; list-style: none; text-align: left; font: 500 1.35rem/1.3 Caveat, cursive; color: #4a3a33; }
+  .ipuclari li { padding-left: 1.5em; margin-bottom: .35rem; background: url(gorseller/yildiz.webp) left .15em / 1em no-repeat; }
+  .nasilBasla { font-size: 1.3rem; padding: .7rem 1.8rem; }
   #araclar { position: fixed; left: 1rem; top: 1rem; display: flex; gap: .5rem; }
   #araclar button { background: #fbf3e4; color: #3d2a26; font-size: 1.05rem; padding: .35rem .9rem; }
   #araclar button:hover { background: #fff; }
@@ -129,10 +155,32 @@
     <p class="ozet">Süsleri dallara as, her süste Noel şarkısı biraz daha çalsın. Ağacın bitince kartpostala dönüşür, linkini gönderirsin.</p>
     <p id="uygulamaIci" hidden>Kamera bu tarayıcıda açılmayabilir. Kamerayla süslemek için sayfayı Chrome veya Safari’de aç.</p>
     <div class="dugmeler"><button id="baslat">Kamerayla süsle</button><button id="fareyle">Kamerasız süsle</button></div>
+    <button id="nasilAc" class="nasilAc" aria-haspopup="dialog"><span aria-hidden="true">▶</span>Nasıl süslenir?</button>
     <p id="durum" role="status">Kamerada süsü iki parmağını birleştirerek tut, ağacın üstünde bırak. Görüntün cihazından çıkmaz.</p>
   </div>
   <div id="donenAgac"><canvas role="img" aria-label="Dönen, süslü Noel ağacı"></canvas></div>
 </main>
+<dialog id="nasil" aria-labelledby="nasilBaslik">
+  <button id="nasilKapat" class="kapat" aria-label="Kapat">×</button>
+  <h2 id="nasilBaslik">Nasıl süslenir?</h2>
+  <p class="nasilOzet">Kameran açık, elin havada: süsü parmaklarınla tut, ağaca as, kartını gönder.</p>
+  <figure class="nasilVideo">
+    <video id="nasilVideo" src="gorseller/nasil.mp4" poster="gorseller/nasil-kapak.webp" muted loop playsinline controls preload="none"></video>
+    <figcaption>Kısa bir tur: süsler dolaptan ağaca, harf madalyonu, sonra kartpostal.</figcaption>
+  </figure>
+  <ol class="adimlar">
+    <li><img src="gorseller/nasil-1.webp" alt="" loading="lazy"><h3>Elini göster</h3><p>“Kamerayla süsle”ye bas, kameraya izin ver. Elini ekrana doğru kaldır.</p></li>
+    <li><img src="gorseller/nasil-2.webp" alt="" loading="lazy"><h3>Süsü tut</h3><p>Dolaptaki süsün üstünde başparmağınla işaret parmağını birleştir. Süs eline gelir, yanında 🤏 belirir.</p></li>
+    <li><img src="gorseller/nasil-3.webp" alt="" loading="lazy"><h3>Ağaca as</h3><p>Süsü dalın üstüne taşı, parmaklarını aç. Her süste şarkı biraz daha çalar.</p></li>
+    <li><img src="gorseller/nasil-4.webp" alt="" loading="lazy"><h3>Kartını gönder</h3><p>“Ağacım bitti”ye bas, notunu yaz, linki kopyala ya da gönder.</p></li>
+  </ol>
+  <ul class="ipuclari">
+    <li>İsim yazmak için dolabın yanındaki <b>A</b> madalyonuna dokun, harfleri tek tek as.</li>
+    <li>Ağacın dışına bıraktığın süs aşağı düşer; oradan yine alabilirsin.</li>
+    <li>Kamera yoksa “Kamerasız süsle”: süsleri fareyle ya da parmağınla sürükle.</li>
+  </ul>
+  <button id="nasilBasla" class="nasilBasla">Hadi süsleyelim</button>
+</dialog>
 <div id="araclar" hidden>
   <button id="bitti" disabled>Ağacım bitti</button>
   <button id="kaydet">Video kaydet</button>

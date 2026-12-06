@@ -218,6 +218,13 @@ $('fareyle').onclick = async () => {
   try { await gorseller; basla(); } catch (h) { console.error(h); durumYaz('Görseller yüklenemedi. Sayfayı yenileyip tekrar dene.'); kilitle(false); }
 };
 
+// Nasıl süslenir? Videolu, resimli anlatım
+const nasil = $('nasil'), nasilVideo = $('nasilVideo');
+$('nasilAc').onclick = () => { nasil.showModal(); nasilVideo.play().catch(() => {}); };
+$('nasilKapat').onclick = $('nasilBasla').onclick = () => nasil.close();
+nasil.onclose = () => nasilVideo.pause();
+nasil.onclick = e => { const r = nasil.getBoundingClientRect(); if (e.target === nasil && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) nasil.close(); }; // dışına basınca kapanır
+
 // Fare ve dokunma: süsü tut, sürükle, bırak; boş dala basıp sürükleyince ağaç döner
 tuval.onpointerdown = e => {
   if (harfNoktasinda(e.clientX, e.clientY)) { harfleriAcKapa(); return; }
