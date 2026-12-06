@@ -20,7 +20,11 @@ export async function POST(istek) {
     for (let i = 0; i < 3; i++) {
       const kod = yeniKod();
       const [oldu] = await redis(['SET', `kart:${kod}`, parca, 'EX', YIL, 'NX']);
-      if (oldu) return yanit(201, { kod });
+      if (oldu) {
+        const gunluk = `ist:gun:${new Date().toISOString().slice(0, 10)}`; // istatistik sayacı
+        await redis(['HINCRBY', 'ist:toplam', 'kart', 1], ['HINCRBY', gunluk, 'kart', 1], ['EXPIRE', gunluk, 400 * 86400]).catch(h => console.error(h));
+        return yanit(201, { kod });
+      }
     }
     throw new Error('Boş kod bulunamadı');
   } catch (h) { console.error(h); return yanit(503, { hata: 'Şu an saklanamadı' }); }

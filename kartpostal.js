@@ -2,6 +2,7 @@
 import { paketle, ac, SINIR } from './kart-linki.js';
 import { sahne, kartKipi, agacVerisi, agaciKur, ilerlet, ciz, cevirmeyeBasla, cevir, cevirmeyiBitir, TUR_SAYISI } from './agac.js';
 import { sesiAc } from './ses.js';
+import { olay, alicidanGeldi } from './sayac.js';
 
 const $ = id => document.getElementById(id);
 const tuval = $('kartTuval'), x = tuval.getContext('2d');
@@ -81,6 +82,7 @@ function linkYap() {
 for (const a of Object.values(alan)) a.addEventListener('input', () => { sigdir(a); linkiGizle(); });
 
 $('linkAl').onclick = async () => {
+  olay('link');
   const soz = linkYap();
   const bekliyor = b => { $('linkAl').disabled = b; for (const a of Object.values(alan)) a.readOnly = b; };
   bekliyor(true);
@@ -98,6 +100,7 @@ $('linkAl').onclick = async () => {
 };
 $('paylas').hidden = !navigator.share;
 $('paylas').onclick = async () => {
+  olay('paylas');
   try { await navigator.share({ title: 'Sana bir Noel kartı', text: 'Senin için bir Noel ağacı süsledim.', url: await linkYap() }); }
   catch (h) { if (h.name !== 'AbortError') $('linkAl').click(); }
 };
@@ -114,6 +117,7 @@ export function gelenKart(gorseller) {
   document.title = $('zarfYazi').textContent;
   $('zarfEkrani').hidden = false;
   $('zarf').onclick = async () => {
+    olay('zarf');
     sesiAc();
     $('zarf').disabled = true;
     try { await gorseller; await yaziTipi; } catch { $('zarfYazi').textContent = 'Kart yüklenemedi. Sayfayı yenileyip tekrar dene.'; return; }
@@ -130,5 +134,5 @@ export function gelenKart(gorseller) {
   };
   return true;
 }
-$('kendin').onclick = () => { location.href = KOK; };
+$('kendin').onclick = () => { olay('kendin'); alicidanGeldi(); location.href = KOK; };
 addEventListener('hashchange', () => location.reload());

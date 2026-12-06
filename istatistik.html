@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Ağaç Kartı · İstatistik</title>
+<link rel="icon" href="gorseller/yildiz.webp">
+<link rel="stylesheet" href="yazitipi/yazitipi.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100dvh; color: #3d2a26; font: 500 18px/1.4 "Cormorant Garamond", Georgia, serif; background: #f3eadb url(gorseller/kagit.jpg) center / cover fixed; }
+  main { width: min(100% - 2rem, 68rem); margin: 0 auto; padding: 2rem 0 4rem; }
+  h1 { margin: 0; font: 400 clamp(2.2rem, 5vw, 3.2rem)/1.1 "Berkshire Swash", Georgia, serif; color: #8f1f3a; }
+  h2 { margin: 0 0 .8rem; font: 400 1.5rem "Berkshire Swash", Georgia, serif; color: #8f1f3a; }
+  .alt { margin: .3rem 0 1.6rem; color: #6b5548; }
+  .alt a { color: #8f1f3a; }
+  button, input { font: inherit; }
+  button { font-weight: 600; border: 0; border-radius: 4px; padding: .5rem 1.2rem; cursor: pointer; background: #8f1f3a; color: #fff6e8; }
+  button:hover { background: #a52b48; }
+  .sade { background: none; color: #8f1f3a; text-decoration: underline; text-underline-offset: 4px; padding: .3rem; }
+  .sade:hover { background: none; }
+  #giris { max-width: 24rem; margin: 12vh auto 0; text-align: center; }
+  #giris form { display: flex; gap: .5rem; margin-top: 1.2rem; }
+  #giris input { flex: 1; min-width: 0; padding: .5rem .7rem; border: 1px solid #b08d57; border-radius: 4px; background: #fffaf0; }
+  #hata { color: #a3122b; min-height: 1.4em; margin: .6rem 0 0; }
+  .ust { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .6rem; }
+  .kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .8rem; margin-bottom: 1.6rem; }
+  .kutu, .bolum { background: #fffaf0e6; border-radius: 3px; box-shadow: 0 1px 2px #0002, 0 8px 20px #3d2a2618; }
+  .kutu { padding: .8rem 1rem .9rem; }
+  .kutu b { display: block; font: 600 2.1rem/1.1 "Cormorant Garamond", serif; color: #8f1f3a; font-variant-numeric: tabular-nums; }
+  .kutu span { font-size: .98rem; color: #5a463c; }
+  .izgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1.2rem; }
+  .bolum { padding: 1.1rem 1.3rem 1.3rem; }
+  .bolum.genis { grid-column: 1 / -1; }
+  .cubuk { display: grid; grid-template-columns: minmax(8rem, 15rem) 1fr 3.6rem; align-items: center; gap: .6rem; margin: .35rem 0; font-size: 1rem; }
+  .cubuk i { display: block; height: .85rem; border-radius: 2px; background: linear-gradient(90deg, #8f1f3a, #c0475f); min-width: 2px; }
+  .cubuk i.yesil { background: linear-gradient(90deg, #2f5d3a, #5f9468); }
+  .cubuk em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .ara { margin: 1rem 0 .3rem; font-weight: 600; color: #6b5548; }
+  .sureler { display: flex; flex-wrap: wrap; gap: 1.4rem; margin-bottom: .8rem; }
+  .sureler div b { display: block; font: 600 1.8rem "Cormorant Garamond", serif; color: #8f1f3a; }
+  svg { display: block; width: 100%; height: auto; }
+  .not { font-size: .95rem; color: #6b5548; margin: .8rem 0 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+  td { padding: .25rem 0; border-bottom: 1px solid #b08d5733; }
+  td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <section id="giris">
+    <h1>İstatistik</h1>
+    <p class="alt">Ağacından Noel Kartı kullanım sayıları</p>
+    <form id="form"><input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre" required><button>Gir</button></form>
+    <p id="hata" role="status"></p>
+  </section>
+
+  <section id="pano" hidden>
+    <div class="ust">
+      <div>
+        <h1>Ağaç Kartı istatistikleri</h1>
+        <p class="alt">Kişisel bilgi tutulmaz: yalnızca sayılar. Ziyaretçilerin geldiği yer (WhatsApp, Instagram…) için <a href="https://vercel.com/samasarvi/agac-karti/analytics" target="_blank" rel="noopener">Vercel Analytics paneli</a>.</p>
+      </div>
+      <div><button id="yenile" class="sade">Yenile</button> <button id="cik" class="sade">Çıkış</button></div>
+    </div>
+    <div class="kutular" id="kutular"></div>
+    <div class="izgara">
+      <div class="bolum genis"><h2>Son 30 gün</h2><div id="gunluk"></div></div>
+      <div class="bolum"><h2>Süsleyenler</h2><div id="huni1"></div></div>
+      <div class="bolum"><h2>Kart alanlar</h2><div id="huni2"></div></div>
+      <div class="bolum"><h2>Süreler</h2><div id="sureler"></div></div>
+      <div class="bolum"><h2>Cihaz</h2><div id="cihaz"></div><div class="ara">Ülkeler</div><div id="ulke"></div></div>
+      <div class="bolum"><h2>Şehirler</h2><table id="sehir"></table></div>
+      <div class="bolum"><h2>Bütün olaylar</h2><table id="olaylar"></table></div>
+    </div>
+  </section>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const SAKLI = 'agac-karti-istatistik';
+const ulkeAdi = (() => { try { const d = new Intl.DisplayNames(['tr'], { type: 'region' }); return k => (k === '??' ? 'Bilinmiyor' : d.of(k) ?? k); } catch { return k => k; } })();
+const sayi = n => (n ?? 0).toLocaleString('tr-TR');
+const sure = sn => { if (!Number.isFinite(sn)) return '–'; sn = Math.round(sn); return sn < 60 ? `${sn} sn` : `${Math.floor(sn / 60)} dk ${sn % 60} sn`; };
+const kacir = m => String(m).replace(/[&<>"']/g, h => `&#${h.charCodeAt(0)};`);
+const cubuklar = (satirlar, yesil) => {
+  const en = Math.max(1, ...satirlar.map(s => s[1]));
+  return satirlar.map(([ad, n, ek]) => `<div class="cubuk"><span>${kacir(ad)}</span><i class="${yesil ? 'yesil' : ''}" style="width:${(n / en) * 100}%"></i><em>${sayi(n)}${ek ?? ''}</em></div>`).join('');
+};
+const yuzde = (a, b) => (b ? ` <small>%${Math.round((a / b) * 100)}</small>` : '');
+
+async function yukle() {
+  const sifre = sessionStorage.getItem(SAKLI) ?? localStorage.getItem(SAKLI);
+  if (!sifre) return girisGoster();
+  let y;
+  try { y = await fetch('api/istatistik', { headers: { Authorization: `Bearer ${sifre}` }, cache: 'no-store' }); } catch { return girisGoster('Sunucuya ulaşılamadı.'); }
+  if (y.status === 401) { localStorage.removeItem(SAKLI); sessionStorage.removeItem(SAKLI); return girisGoster('Şifre yanlış.'); }
+  if (!y.ok) return girisGoster('Veriler alınamadı, birazdan tekrar dene.');
+  goster(await y.json());
+}
+function girisGoster(hata = '') { $('pano').hidden = true; $('giris').hidden = false; $('hata').textContent = hata; $('sifre').focus(); }
+
+function goster(v) {
+  $('giris').hidden = true; $('pano').hidden = false;
+  const t = v.toplam, susleyen = (t.kamera ?? 0) + (t.fare ?? 0);
+  const ss = v.sure.susleme, sp = v.sure.sayfa;
+  $('kutular').innerHTML = [
+    [v.tekil, 'tekil ziyaretçi'], [t.giris, 'açılış sayfası'], [susleyen, 'süslemeye başladı'], [t.bitti, 'ağacını bitirdi'],
+    [t.kart, 'kart kaydedildi'], [t['kart-geldi'], 'kart linkiyle geldi'], [t.zarf, 'zarfı açtı'], [t.zincir, 'kart alıp kendi kartını yaptı'],
+  ].map(([n, ad]) => `<div class="kutu"><b>${sayi(n)}</b><span>${ad}</span></div>`).join('');
+
+  // Son 30 gün: tekil ziyaretçi (bordo) ve ağacını bitiren (yeşil)
+  const G = v.gunler, en = Math.max(1, ...G.map(g => g.tekil ?? 0)), W = 900, H = 190, w = W / G.length;
+  $('gunluk').innerHTML = `<svg viewBox="0 0 ${W} ${H + 26}" role="img" aria-label="Son 30 günün tekil ziyaretçi ve ağacını bitiren sayıları">
+    ${G.map((g, i) => {
+      const a = ((g.tekil ?? 0) / en) * H, b = ((g.bitti ?? 0) / en) * H, x = i * w;
+      const gun = g.gun.slice(8), ay = g.gun.slice(5, 7);
+      return `<g><title>${g.gun}: ${g.tekil ?? 0} ziyaretçi, ${g.bitti ?? 0} ağaç bitti, ${g.kart ?? 0} kart</title>
+        <rect x="${x + 2}" y="${H - a}" width="${w - 4}" height="${a}" fill="#c0475f" rx="2"/>
+        <rect x="${x + w * 0.3}" y="${H - b}" width="${w * 0.4}" height="${b}" fill="#2f5d3a" rx="1"/>
+        ${i % 3 === 2 || i === G.length - 1 ? `<text x="${x + w / 2}" y="${H + 18}" font-size="13" text-anchor="middle" fill="#6b5548">${gun}.${ay}</text>` : ''}</g>`;
+    }).join('')}</svg><p class="not">Bordo: tekil ziyaretçi · Yeşil: ağacını bitiren. Çubuğun üstüne gelince sayılar görünür.</p>`;
+
+  $('huni1').innerHTML = cubuklar([
+    ['Açılış sayfası', t.giris ?? 0], ['Süslemeye başladı', susleyen, yuzde(susleyen, t.giris)], ['· kamerayla', t.kamera ?? 0], ['· kamerasız', t.fare ?? 0],
+    ['Kamera açılamadı', t['kamera-hata'] ?? 0], ['Ağacını bitirdi', t.bitti ?? 0, yuzde(t.bitti, susleyen)], ['Linki kopyaladı', t.link ?? 0], ['"Gönder"e bastı', t.paylas ?? 0],
+  ]) + `<p class="not">"Nasıl süslenir?" açılma: ${sayi(t.nasil)}</p>`;
+  $('huni2').innerHTML = cubuklar([
+    ['Kart linkiyle geldi', t['kart-geldi'] ?? 0], ['Zarfı açtı', t.zarf ?? 0, yuzde(t.zarf, t['kart-geldi'])],
+    ['"Sen de süsle"ye bastı', t.kendin ?? 0, yuzde(t.kendin, t.zarf)], ['Kendi kartını yaptı', t.zincir ?? 0, yuzde(t.zincir, t.kendin)],
+  ], true);
+
+  const etiket = v.dilim.map((d, i) => (i === 0 ? `${d} sn'den az` : `${sure(v.dilim[i - 1])} – ${sure(d)}`)).concat(`${sure(v.dilim.at(-1))}'dan uzun`);
+  const dilimler = tur => cubuklar(etiket.map((ad, i) => [ad, v.dilimler[tur][i] ?? 0]));
+  $('sureler').innerHTML = `<div class="sureler">
+      <div><b>${sure(sp.sn / sp.adet)}</b>sayfada ortalama</div>
+      <div><b>${sure(ss.sn / ss.adet)}</b>süslemede ortalama</div>
+      <div><b>${ss.adet ? (ss.sus / ss.adet).toFixed(1) : '–'}</b>ağaç başına süs</div></div>
+    <div class="ara">Sayfada kalma</div>${dilimler('sayfa')}<div class="ara">Süsleme süresi</div>${dilimler('susleme')}`;
+
+  const sirala = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
+  $('cihaz').innerHTML = cubuklar(sirala(v.cihaz));
+  $('ulke').innerHTML = cubuklar(sirala(v.ulke).slice(0, 12).map(([k, n]) => [ulkeAdi(k), n]), true);
+  $('sehir').innerHTML = sirala(v.sehir).slice(0, 25).map(([k, n]) => { const [u, s] = k.split('|'); return `<tr><td>${kacir(s === '?' ? 'Bilinmiyor' : s)} <small>· ${kacir(ulkeAdi(u))}</small></td><td>${sayi(n)}</td></tr>`; }).join('') || '<tr><td>Henüz yok</td><td></td></tr>';
+  $('olaylar').innerHTML = Object.entries(v.olaylar).map(([k, ad]) => `<tr><td>${kacir(ad)}</td><td>${sayi(t[k])}</td></tr>`).join('');
+}
+
+$('form').onsubmit = e => {
+  e.preventDefault();
+  sessionStorage.setItem(SAKLI, $('sifre').value);
+  localStorage.setItem(SAKLI, $('sifre').value); // bu cihazda hatırlanır; "Çıkış" siler
+  $('sifre').value = '';
+  yukle();
+};
+$('yenile').onclick = yukle;
+$('cik').onclick = () => { localStorage.removeItem(SAKLI); sessionStorage.removeItem(SAKLI); girisGoster(); };
+yukle();
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import { TEST, kaydet as testeYaz, testDugmesi } from './test-kaydi.js';
 import { sesiAc, kayitSesi, sesiKapat, sessizMi } from './ses.js';
 import { kartYap, kartiKapat, gelenKart } from './kartpostal.js';
 import { acilisAgaci } from './acilis.js';
+import { olay, gecen, zincirMi } from './sayac.js';
 import { gorselleriYukle, kagit, sahne, tut, tasi, birak, temizle, ilerlet, ciz, ustundeMi, bolge, harfNoktasinda, harfleriAcKapa, cevirmeyeBasla, cevir, cevirmeyiBitir, ceviriyor } from './agac.js';
 
 // El takibi dosyaları projenin içinde (MediaPipe Tasks Vision 0.10.14); worker için tam adres gerekir
@@ -171,7 +172,13 @@ function kamerayiKapat() {
 
 // Kart ekranında kamera kapanır, süslemeye dönünce yeniden açılır
 let kameraVardi = false;
+let susBas = 0, bittiSayildi = false;
 $('bitti').onclick = () => {
+  if (!bittiSayildi) { // sayaç: süsleme süresi ve süs sayısı, sayfa başına bir kez
+    bittiSayildi = true;
+    olay('bitti', { sn: gecen(susBas), sus: sahne.takili.length });
+    if (zincirMi()) olay('zincir');
+  }
   if (kayit) kayit.stop();
   kartta = true;
   kameraVardi = Boolean(akis);
@@ -190,8 +197,8 @@ $('don').onclick = async () => {
 };
 const gorseller = gorselleriYukle();
 gorseller.catch(() => {}); // hata, düğmeye basınca gösterilir
-if (gelenKart(gorseller)) $('giris').hidden = true;
-else acilisAgaci($('donenAgac'), $('donenAgac').firstElementChild).catch(h => console.error(h));
+if (gelenKart(gorseller)) { $('giris').hidden = true; olay('kart-geldi'); }
+else { olay('giris'); acilisAgaci($('donenAgac'), $('donenAgac').firstElementChild).catch(h => console.error(h)); }
 const kilitle = k => { $('baslat').disabled = $('fareyle').disabled = k; };
 
 $('baslat').onclick = async () => {
@@ -205,9 +212,11 @@ $('baslat').onclick = async () => {
     bulucu = await bulucuKur();
     tani.basla = performance.now();
     basla();
+    susBas = performance.now(); olay('kamera');
   } catch (h) {
     console.error(h);
     kamerayiKapat();
+    olay('kamera-hata');
     durumYaz((UYGULAMA_ICI && h.name in HATALAR ? BASKA_TARAYICI : HATALAR[h.name]) ?? 'Yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.');
     kilitle(false);
   }
@@ -215,12 +224,12 @@ $('baslat').onclick = async () => {
 $('fareyle').onclick = async () => {
   sesiAc();
   kilitle(true);
-  try { await gorseller; basla(); } catch (h) { console.error(h); durumYaz('Görseller yüklenemedi. Sayfayı yenileyip tekrar dene.'); kilitle(false); }
+  try { await gorseller; basla(); susBas = performance.now(); olay('fare'); } catch (h) { console.error(h); durumYaz('Görseller yüklenemedi. Sayfayı yenileyip tekrar dene.'); kilitle(false); }
 };
 
 // Nasıl süslenir? Videolu, resimli anlatım
 const nasil = $('nasil'), nasilVideo = $('nasilVideo');
-$('nasilAc').onclick = () => { nasil.showModal(); nasilVideo.play().catch(() => {}); };
+$('nasilAc').onclick = () => { olay('nasil'); nasil.showModal(); nasilVideo.play().catch(() => {}); };
 $('nasilKapat').onclick = $('nasilBasla').onclick = () => nasil.close();
 nasil.onclose = () => nasilVideo.pause();
 nasil.onclick = e => { const r = nasil.getBoundingClientRect(); if (e.target === nasil && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) nasil.close(); }; // dışına basınca kapanır
